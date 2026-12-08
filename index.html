@@ -504,6 +504,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:400;display:flex;align-items:cen
 .special-offer-name{font-family:'Cinzel',serif;font-size:22px;font-weight:900;letter-spacing:1px;color:var(--accent);text-transform:uppercase;margin:6px 0 12px;text-shadow:0 0 16px rgba(0,255,65,0.3)}
 .special-offer-text{font-size:12.5px;line-height:1.7;color:#c8ffda;margin-bottom:18px}
 .special-offer-footer{display:flex;align-items:center;justify-content:space-between;padding-top:16px;border-top:1px solid rgba(0,255,65,0.12)}
+.special-offer-price{display:flex;flex-direction:column;align-items:flex-start;line-height:1}
+.price-old{font-family:'VT323',monospace;font-size:20px;letter-spacing:1px;color:var(--accent-dim);opacity:.65;text-decoration:line-through;margin-bottom:2px}
 .video-card{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:9/16;background:rgba(0,20,8,0.6);box-shadow:0 0 0 1px rgba(0,255,65,0.12)}
 .video-card video{width:100%;height:100%;object-fit:cover;display:block}
 .video-card::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.75) 0%,transparent 35%);pointer-events:none}
@@ -1056,7 +1058,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:400;display:flex;align-items:cen
       <div class="special-offer-name">Весы Осириса</div>
       <p class="special-offer-text">Кулон-арбитр честного баланса — ось, на которой взвешивается душа и правда. Превращает суд в очищение, а карму — в равновесие — последний экземпляр этого сезона.</p>
       <div class="special-offer-footer">
-        <span class="modal-price">29 900 ₽</span>
+        <div class="special-offer-price"><s class="price-old">39&nbsp;990&nbsp;₽</s><span class="modal-price">30&nbsp;490&nbsp;₽</span></div>
         <button class="product-btn" onclick="openProductModal(17)">Смотреть</button>
       </div>
     </div>
@@ -1374,21 +1376,6 @@ nav{position:fixed;top:0;left:0;right:0;z-index:400;display:flex;align-items:cen
         <div class="product-price-row">
           <span class="product-price">20&nbsp;990&nbsp;₽</span>
           <button class="product-btn" onclick="event.stopPropagation(); addToCart(19,'Аттаракс',20990,'ᚾ')"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="17" viewBox="0 0 18 17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter"><path d="M1 1 L3 1 L5 11 L15 11 L17 4 L5 4"/><line x1="7" y1="6" x2="7" y2="10"/><line x1="10" y1="6" x2="10" y2="10"/><line x1="13" y1="5" x2="13" y2="10"/><rect x="6" y="13" width="2" height="2" fill="currentColor" stroke="none"/><rect x="12" y="13" width="2" height="2" fill="currentColor" stroke="none"/></svg></button>
-        </div>
-      </div>
-    </div>
-
-    <div class="product-card glass" data-tags="йоль кулон" data-id="20" data-price="20490" data-name="РСБ — Рунная Служба Безопасности" onclick="openProductModal(20)">
-      <div class="product-img-wrap">
-        <img class="product-img" src="assets/img/products/rsb.jpg" alt="РСБ — Рунная Служба Безопасности" loading="lazy">
-      </div>
-      <div class="product-body">
-        <div class="product-collection">Йоль</div>
-        <div class="product-name">РСБ — Рунная Служба Безопасности</div>
-        <div class="product-tagline">Кулон-невидимка · Ставит тебя и твои доходы вне радара налоговой, банков, силовиков. «Я и всё моё — вне радара»</div>
-        <div class="product-price-row">
-          <span class="product-price">20&nbsp;490&nbsp;₽</span>
-          <button class="product-btn" onclick="event.stopPropagation(); addToCart(20,'РСБ — Рунная Служба Безопасности',20490,'ᛃ')"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="17" viewBox="0 0 18 17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter"><path d="M1 1 L3 1 L5 11 L15 11 L17 4 L5 4"/><line x1="7" y1="6" x2="7" y2="10"/><line x1="10" y1="6" x2="10" y2="10"/><line x1="13" y1="5" x2="13" y2="10"/><rect x="6" y="13" width="2" height="2" fill="currentColor" stroke="none"/><rect x="12" y="13" width="2" height="2" fill="currentColor" stroke="none"/></svg></button>
         </div>
       </div>
     </div>

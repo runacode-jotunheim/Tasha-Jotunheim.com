@@ -1,0 +1,47 @@
+/* ══ Тема «Йоль» (ледяная пилюля, 14.12–05.01): арка Йотунхейма, серебро, снег ══ */
+.pill-icon.ice{background:radial-gradient(circle at 35% 30%,#f2f7fb,#b3bec9 55%,#4d5a68)}
+html.yl-season .pill-trigger{background:linear-gradient(180deg,#ff2020 33%,#c4ced8 33%,#c4ced8 67%,#00ff41 67%)}
+
+#yl-scene{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;display:none;background:#02090d}
+html.yol #yl-scene{display:block}
+html.yol{background:#02090d!important}
+html.yol body{background:transparent!important}
+html.yol #matrix-canvas,html.yol #mx{display:none!important}
+#yl-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#yl-stage picture,#yl-stage img{display:block;width:100%;height:100%}
+#yl-stage img{object-fit:cover;filter:saturate(1.05) brightness(.95)}
+.yl-glow{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(205,248,255,.55) 0%,rgba(120,215,238,.26) 38%,rgba(80,190,225,0) 70%);mix-blend-mode:screen;animation:ylGlint var(--d,4s) ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes ylGlint{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.96)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}55%{opacity:.7}80%{opacity:.9;transform:translate(-50%,-50%) scale(1)}}
+.yl-fog{position:absolute;left:-30%;right:-30%;height:40%;bottom:-6%;background:radial-gradient(ellipse at 30% 60%,rgba(140,215,235,.17),transparent 60%),radial-gradient(ellipse at 75% 70%,rgba(120,200,225,.13),transparent 55%);filter:blur(18px);animation:ylFog 40s ease-in-out infinite alternate}
+.yl-fog.b{bottom:5%;height:30%;opacity:.7;animation-duration:56s;animation-direction:alternate-reverse}
+@keyframes ylFog{from{transform:translateX(-6%)}to{transform:translateX(6%)}}
+#yl-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,7,11,0) 0%,rgba(0,7,11,.3) 42%,rgba(0,7,11,.58) 100%),linear-gradient(180deg,rgba(0,7,11,.3),rgba(0,7,11,0) 22%,rgba(0,7,11,0) 70%,rgba(0,7,11,.45))}
+@media (max-aspect-ratio:9/10){#yl-shade{background:linear-gradient(180deg,rgba(0,7,11,.5),rgba(0,7,11,.16) 28%,rgba(0,7,11,.4) 62%,rgba(0,7,11,.8))}}
+#yl-snow{position:absolute;inset:0;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){.yl-glow,.yl-fog{animation:none}}
+
+/* ── акценты: лёд на текстах и рамках, серебро (родий) на кнопках и ценах, коралл на бейджах ── */
+html.yol body{color:var(--accent)}
+html.yol #main{position:relative;z-index:1}
+html.yol .hero-photo-col img{opacity:0}
+html.yol .hero-text-col{background:linear-gradient(to left,rgba(0,8,12,.6) 55%,transparent)!important}
+@media(max-width:700px){html.yol .hero-text-col{background:linear-gradient(to bottom,rgba(0,8,12,.25),rgba(0,8,12,.55) 30%)!important}}
+html.yol .hero-photo-col::after,html.yol .hero-photo-col::before{display:none}
+html.yol #main-nav,html.yol nav{background:rgba(2,10,16,.82)}
+html.yol .product-price,html.yol .modal-price,html.yol .top-sale-price{color:#c4ced8;text-shadow:0 0 8px rgba(196,206,216,.85),0 0 24px rgba(140,185,212,.5)}
+html.yol .price-old{color:#8b97a4}
+html.yol .hero-cta{border-color:#c4ced8;color:#e3eaf0;box-shadow:0 0 18px rgba(196,206,216,.26),inset 0 0 14px rgba(196,206,216,.16);text-shadow:0 0 10px rgba(196,206,216,.75)}
+html.yol .product-btn{color:#c4ced8;border-color:rgba(196,206,216,.42)}
+html.yol .product-badge{color:#ff7a6b;border-color:#ff7a6b;text-shadow:0 0 8px rgba(255,122,107,.8)}
+html.yol [data-games-link]{color:#ff7a6b!important;border-color:#ff7a6b!important;text-shadow:0 0 8px rgba(255,122,107,.6)}
+html.yol .cursor-sprite{filter:hue-rotate(70deg) saturate(.7)}
+html.yol #hourglassCanvas{filter:hue-rotate(70deg) saturate(.6) drop-shadow(0 0 6px rgba(150,220,240,.4))}
+html.yol .shade{background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.45),rgba(0,0,0,.2) 75%)}
+
+/* ── снег, лежащий на краях случайных окон ── */
+.yl-snow-cap{position:absolute;left:6px;top:-11px;height:20px;width:calc(100% - 12px);pointer-events:none;z-index:7;
+  filter:drop-shadow(0 0 7px rgba(170,235,250,.6));
+  background:radial-gradient(ellipse 22px 10px at 10% 100%,#fff 97%,transparent),radial-gradient(ellipse 32px 14px at 30% 100%,#eef9ff 97%,transparent),radial-gradient(ellipse 18px 9px at 50% 100%,#fff 97%,transparent),radial-gradient(ellipse 36px 15px at 72% 100%,#e6f6ff 97%,transparent),radial-gradient(ellipse 20px 10px at 92% 100%,#fff 97%,transparent),linear-gradient(#fff,#dcf1f8) bottom/100% 7px no-repeat}
+.yl-snow-cap.l{width:56%}
+.yl-snow-cap.r{left:auto;right:6px;width:46%}
+.yl-snow-cap.in{top:-1px;z-index:2;transform:scaleY(.62);transform-origin:50% 0}

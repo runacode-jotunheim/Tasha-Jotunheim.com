@@ -1,4 +1,4 @@
-/* ══ Тема «Йоль»: ледяная пилюля, доступна 14.12–05.01 ══
+/* ══ Тема «Йоль»: ледяная пилюля, доступна 14.12–18.01 ══
    Фон-арка Йотунхейма + мерцание ледяных бликов + холодный туман + падающий снег
    + снег на краях случайных окон. Подключается в конце <body> после основных скриптов. */
 (function(){
@@ -15,7 +15,7 @@ function inSeason(){
     if(localStorage.getItem('yl_preview') === '1') return true;
   }catch(e){}
   var d = new Date(), m = d.getMonth() + 1, day = d.getDate();
-  return (m === 12 && day >= 14) || (m === 1 && day <= 5);
+  return (m === 12 && day >= 14) || (m === 1 && day <= 18);
 }
 function lsGet(){ try{ return localStorage.getItem(KEY); }catch(e){ return null; } }
 function lsSet(v){ try{ localStorage.setItem(KEY, v); }catch(e){} }

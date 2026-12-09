@@ -37,12 +37,3 @@ html.yol [data-games-link]{color:#ff7a6b!important;border-color:#ff7a6b!importan
 html.yol .cursor-sprite{filter:hue-rotate(70deg) saturate(.7)}
 html.yol #hourglassCanvas{filter:hue-rotate(70deg) saturate(.6) drop-shadow(0 0 6px rgba(150,220,240,.4))}
 html.yol .shade{background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.45),rgba(0,0,0,.2) 75%)}
-
-/* ── снег и сосульки на краях случайных окон ── */
-.yl-ledge{position:absolute;left:0;top:-21px;width:100%;height:30px;pointer-events:none;z-index:7;overflow:visible}
-.yl-ice{position:absolute;left:0;bottom:-40px;width:100%;height:46px;pointer-events:none;z-index:7;overflow:visible}
-@keyframes ylTw{0%,100%{opacity:.15}50%{opacity:1}}
-.yl-tw{animation:ylTw 3.2s ease-in-out infinite}
-html.yol .product-card.yl-open{overflow:visible}
-html.yol .product-card.yl-open .product-img-wrap{border-radius:14px 14px 0 0}
-@media (prefers-reduced-motion:reduce){.yl-tw{animation:none}}

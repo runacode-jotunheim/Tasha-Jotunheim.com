@@ -106,83 +106,6 @@ function tick(t){
   ctx.globalAlpha = 1;
 }
 
-/* ── снег и сосульки на краях случайных окон (SVG, стабильно между перезагрузками) ── */
-function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function smooth(P, close){            // Catmull-Rom → кубические Безье
-  var d = 'M' + P[0][0].toFixed(1) + ',' + P[0][1].toFixed(1), n = P.length;
-  for(var i = 0; i < n - 1; i++){
-    var p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
-    d += 'C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ',' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ',' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
-  }
-  return d + (close ? 'Z' : '');
-}
-function defsOnce(){
-  if(document.getElementById('yl-defs')) return;
-  var d = document.createElement('div'); d.id = 'yl-defs'; d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-  d.innerHTML = '<svg width="0" height="0"><defs>'
-    + '<linearGradient id="ylSnowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#eef7fc"/><stop offset="1" stop-color="#b9d6e6"/></linearGradient>'
-    + '<linearGradient id="ylIceG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4fcff" stop-opacity=".95"/><stop offset=".45" stop-color="#d4eef9" stop-opacity=".6"/><stop offset="1" stop-color="#bfe6f5" stop-opacity=".14"/></linearGradient>'
-    + '<filter id="ylGrain" x="-2%" y="-10%" width="104%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/>'
-    + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 .62  0 0 0 0 .78  0 0 0 0 .9  0 0 0 .75 -.18" result="g"/><feComposite in="g" in2="SourceAlpha" operator="in" result="gc"/>'
-    + '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gc"/></feMerge></filter>'
-    + '<filter id="ylBlur" x="-5%" y="-30%" width="110%" height="170%"><feGaussianBlur stdDeviation="1.6"/></filter>'
-    + '</defs></svg>';
-  document.body.appendChild(d);
-}
-function ledgeSVG(W, R){
-  var H = 30, base = 21, n = Math.max(6, Math.round(W / 9)), top = [], low = [], i, x, t, e;
-  var h0 = 6 + R() * 6, f1 = 2 + R() * 3, f2 = 5 + R() * 5, p1 = R() * 6.28, p2 = R() * 6.28, bump = [R() * W, R() * W];
-  for(i = 0; i <= n; i++){
-    x = 3 + (W - 6) * i / n; t = (x - 3) / (W - 6);
-    e = Math.pow(Math.sin(Math.PI * t), .55);
-    var y = h0 * (.55 + .3 * Math.sin(t * f1 * 3.14 + p1) + .15 * Math.sin(t * f2 * 3.14 + p2));
-    y += 4 * Math.exp(-Math.pow((x - bump[0]) / 26, 2)) + 3 * Math.exp(-Math.pow((x - bump[1]) / 18, 2));
-    top.push([x, base - y * e - 1]);
-  }
-  for(i = n; i >= 0; i--){ x = 3 + (W - 6) * i / n; low.push([x, base + 1.5 + R() * 3.2]); }
-  var all = top.concat(low), d = smooth(all, true), rim = smooth(top, false), spark = '';
-  for(i = 0; i < 3; i++){ var sx = 12 + R() * (W - 24), k = Math.min(top.length - 1, Math.round(sx / W * n)); spark += '<circle class="yl-tw" cx="' + sx.toFixed(1) + '" cy="' + (top[k][1] + 2.5).toFixed(1) + '" r="' + (.8 + R() * .9).toFixed(1) + '" fill="#fff" style="animation-delay:' + (R() * 3).toFixed(1) + 's"/>'; }
-  return '<svg class="yl-ledge" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">'
-    + '<path d="' + d + '" transform="translate(0,2.2)" fill="rgba(0,18,30,.55)" filter="url(#ylBlur)"/>'
-    + '<path d="' + d + '" fill="url(#ylSnowG)" filter="url(#ylGrain)"/>'
-    + '<path d="' + rim + '" fill="none" stroke="#fff" stroke-width="1.1" opacity=".95"/>' + spark + '</svg>';
-}
-function iceSVG(W, R){
-  var H = 46, cnt = Math.max(3, Math.round(W / (20 + R() * 12))), s = '', i, x, w, L, bend, wob = [];
-  var crust = [[0, 3.5]]; for(i = 1; i < 12; i++) crust.push([W * i / 12, 4 + R() * 3.4]); crust.push([W, 3.5]);
-  s += '<path d="M0,0 L' + W + ',0 L' + W + ',4 ' + smooth(crust.slice().reverse(), false).replace(/^M[^C]*/, '') + ' Z" fill="url(#ylIceG)" opacity=".8"/>';
-  for(i = 0; i < cnt; i++){
-    x = (i + .3 + R() * .5) * W / cnt; w = 3 + R() * 4.5; L = 9 + R() * 26; if(R() < .22) L += 10; bend = (R() - .5) * 2.4;
-    var d = 'M' + (x - w) + ',3 C' + (x - w * .85) + ',' + (L * .42) + ' ' + (x - w * .32 + bend) + ',' + (L * .8) + ' ' + (x + bend * 1.4) + ',' + L
-          + ' C' + (x + w * .32 + bend) + ',' + (L * .8) + ' ' + (x + w * .85) + ',' + (L * .42) + ' ' + (x + w) + ',3 Z';
-    s += '<path d="' + d + '" fill="url(#ylIceG)" stroke="rgba(130,195,225,.55)" stroke-width=".7"/>';
-    s += '<path d="M' + (x - w * .45) + ',5 C' + (x - w * .4) + ',' + (L * .4) + ' ' + (x - w * .12 + bend * .6) + ',' + (L * .7) + ' ' + (x + bend * .9) + ',' + (L * .9) + '" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".75"/>';
-    s += '<path d="M' + (x + w * .3) + ',6 C' + (x + w * .28) + ',' + (L * .45) + ' ' + (x + w * .1 + bend * .5) + ',' + (L * .72) + ' ' + (x + bend) + ',' + (L * .86) + '" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.6" stroke-linecap="round"/>';
-    if(R() < .4) s += '<circle cx="' + (x + bend * 1.5).toFixed(1) + '" cy="' + (L + 2.6).toFixed(1) + '" r="1.5" fill="rgba(225,247,255,.75)" stroke="rgba(150,205,230,.6)" stroke-width=".5"/><circle cx="' + (x + bend * 1.5 - .5).toFixed(1) + '" cy="' + (L + 2).toFixed(1) + '" r=".5" fill="#fff"/>';
-  }
-  return '<svg class="yl-ice" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
-}
-function snowCaps(on){
-  [].forEach.call(document.querySelectorAll('.yl-ledge,.yl-ice'), function(e){ e.remove(); });
-  [].forEach.call(document.querySelectorAll('.yl-open'), function(e){ e.classList.remove('yl-open'); });
-  if(!on) return;
-  defsOnce();
-  [].forEach.call(document.querySelectorAll('.glass'), function(el, i){
-    var isCard = el.classList.contains('product-card'), cs = getComputedStyle(el);
-    if(!isCard && cs.overflow !== 'visible') return;      // обрезаемые блоки не трогаем
-    var h = ((i + 7) * 2654435761 >>> 0) % 100, W = Math.round(el.offsetWidth || 300);
-    var ledge = h < 30, ice = (h >= 18 && h < 42);
-    if(!ledge && !ice) return;
-    if(cs.position === 'static') el.style.position = 'relative';
-    if(isCard) el.classList.add('yl-open');
-    var R = rng(i * 977 + 13), html = '';
-    if(ledge) html += ledgeSVG(W, R);
-    if(ice) html += iceSVG(W, R);
-    el.insertAdjacentHTML('afterbegin', html);
-  });
-}
-var rzT = 0; addEventListener('resize', function(){ clearTimeout(rzT); rzT = setTimeout(function(){ if(document.documentElement.classList.contains('yol')) snowCaps(true); }, 300); });
-
 /* перекраска зелёного в лёд: копия стилей страницы с заменой цветов + inline-стили */
 var RE = [[/rgba\(\s*0\s*,\s*255\s*,\s*65\s*,/g, 'rgba(159,230,238,'], [/#00ff41/gi, '#9fe6ee'], [/#00cc35/gi, '#5fb6c4'],
           [/#28ff6e/gi, '#c6f2f6'], [/rgba\(\s*40\s*,\s*255\s*,\s*110\s*,/g, 'rgba(198,242,246,'], [/rgba\(\s*0\s*,\s*30\s*,\s*8\s*,/g, 'rgba(2,14,20,'],
@@ -213,10 +136,9 @@ function apply(on){
     root.style.setProperty('--green', ACCENT); root.style.setProperty('--green-dim', ACCENT_DIM);
     root.style.setProperty('--accent', ACCENT);
     root.style.setProperty('--accent-dim', ACCENT_DIM);
-    snowCaps(true);
     if(!raf && !(matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) raf = requestAnimationFrame(tick);
   } else {
-    root.classList.remove('yol'); setRecolor(false); snowCaps(false);
+    root.classList.remove('yol'); setRecolor(false);
     root.style.removeProperty('--green'); root.style.removeProperty('--green-dim');
     if(raf){ cancelAnimationFrame(raf); raf = 0; }
   }

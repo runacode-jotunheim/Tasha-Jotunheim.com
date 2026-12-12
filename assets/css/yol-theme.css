@@ -37,3 +37,23 @@ html.yol [data-games-link]{color:#ff7a6b!important;border-color:#ff7a6b!importan
 html.yol .cursor-sprite{filter:hue-rotate(70deg) saturate(.7)}
 html.yol #hourglassCanvas{filter:hue-rotate(70deg) saturate(.6) drop-shadow(0 0 6px rgba(150,220,240,.4))}
 html.yol .shade{background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.45),rgba(0,0,0,.2) 75%)}
+
+/* ── волна северного сияния ── */
+#yl-aurora{position:absolute;left:0;right:0;top:0;height:74%;overflow:hidden;pointer-events:none;mix-blend-mode:screen;filter:hue-rotate(var(--hue,0deg));
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 52%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 52%,transparent 100%)}
+#yl-aurora.rev{transform:scaleX(-1)}
+#yl-aurora i{position:absolute;top:-10%;bottom:-6%;left:0;width:80%;opacity:0;will-change:transform,opacity;filter:blur(13px)}
+#yl-aurora i.g{background:linear-gradient(90deg,transparent,rgba(80,255,200,.30) 30%,rgba(70,200,255,.34) 55%,rgba(150,110,255,.24) 78%,transparent)}
+#yl-aurora i.c{width:70%;background:repeating-linear-gradient(90deg,rgba(120,255,215,0) 0 12px,rgba(130,255,215,.34) 28px,rgba(100,210,255,.18) 44px,rgba(120,255,215,0) 70px);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+#yl-aurora i.b{width:55%;background:radial-gradient(ellipse 60% 42% at 50% 30%,rgba(215,255,240,.42),transparent 70%)}
+#yl-aurora.go i{animation:ylSweep var(--dur,13s) cubic-bezier(.35,.1,.3,1) forwards}
+#yl-aurora.go i.c{animation-duration:calc(var(--dur,13s) * .88);animation-delay:.6s}
+#yl-aurora.go i.b{animation-duration:calc(var(--dur,13s) * 1.1);animation-delay:1.4s}
+@keyframes ylSweep{
+  0%{transform:translateX(-95%) skewX(-9deg) scaleY(.88);opacity:0}
+  16%{opacity:.95}
+  50%{transform:translateX(38%) skewX(7deg) scaleY(1.1);opacity:1}
+  84%{opacity:.8}
+  100%{transform:translateX(155%) skewX(-7deg) scaleY(.94);opacity:0}}
+@media (prefers-reduced-motion:reduce){#yl-aurora{display:none}}

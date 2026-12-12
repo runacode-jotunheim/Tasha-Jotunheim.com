@@ -27,18 +27,20 @@ document.documentElement.classList.add('yl-season');
 /* координаты бликов на картинах (в пикселях исходника): x, y, радиус */
 var IMG = {
   d:{ w:1672, h:941, src:'assets/img/yol/bg-desktop',
-      lights:[[745,758,46],[933,672,46],[1197,581,44],[617,801,40],[915,551,44],[1074,599,40],[765,636,40],[491,818,36],[104,834,38],[1326,493,40],[1256,770,38],[1396,361,40]] },
+      lights:[[807,527,31],[869,500,31],[950,471,31],[712,560,26],[952,796,26],[1014,791,26],[841,792,21],[1076,802,23],[1027,726,26],[718,781,18],[832,885,18],[707,313,23],[633,136,23],[1062,209,23],[1072,344,23],[937,209,31]] },
   m:{ w:941, h:1672, src:'assets/img/yol/bg-mobile',
       lights:[[419,936,48],[529,888,48],[673,837,48],[250,995,40],[677,1415,40],[787,1405,40],[479,1408,32],[897,1425,36],[811,1290,40],[261,1388,24],[463,1572,24],[241,557,36],[111,241,36],[872,371,36],[890,612,36],[650,371,48]] }
 };
 
-var scene, stage, flakes, cur = null, raf = 0;
+var scene, stage, flakes, aur, cur = null, raf = 0, auTimer = 0, auEnd = 0;
 
 function build(){
   if(scene) return;
   scene = document.createElement('div'); scene.id = 'yl-scene'; scene.setAttribute('aria-hidden', 'true');
   stage = document.createElement('div'); stage.id = 'yl-stage';
   scene.appendChild(stage);
+  aur = document.createElement('div'); aur.id = 'yl-aurora'; aur.innerHTML = '<i class="g"></i><i class="c"></i><i class="b"></i>';
+  scene.appendChild(aur);
   var fogA = document.createElement('div'); fogA.className = 'yl-fog';
   var fogB = document.createElement('div'); fogB.className = 'yl-fog b';
   var shade = document.createElement('div'); shade.id = 'yl-shade';
@@ -70,6 +72,23 @@ function layout(){
   stage.style.height = Math.ceil(cfg.h * k) + 'px';
   sizeSnow();
 }
+
+
+/* ── сияние: раз в полминуты по небу проходит волна северного сияния (как порыв солнечного ветра) ── */
+function auSweep(){
+  if(!aur) return;
+  clearTimeout(auEnd);
+  aur.classList.remove('go'); void aur.offsetWidth;
+  aur.classList.toggle('rev', Math.random() < .5);
+  aur.style.setProperty('--hue', Math.round(-25 + Math.random() * 60) + 'deg');
+  aur.style.setProperty('--dur', (11 + Math.random() * 5).toFixed(1) + 's');
+  aur.classList.add('go');
+  auEnd = setTimeout(function(){ aur.classList.remove('go'); auPlan(); }, 17500);
+}
+function auPlan(){ clearTimeout(auTimer); auTimer = setTimeout(function(){ if(document.hidden) auPlan(); else auSweep(); }, 24000 + Math.random() * 26000); }
+function auStart(){ if(matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; clearTimeout(auTimer); auTimer = setTimeout(auSweep, 5000); }
+function auStop(){ clearTimeout(auTimer); clearTimeout(auEnd); if(aur) aur.classList.remove('go'); }
+window.yolAurora = auSweep;
 
 /* ── снегопад ── */
 var S = [], ctx, dpr = 1, lastT = 0;
@@ -136,9 +155,10 @@ function apply(on){
     root.style.setProperty('--green', ACCENT); root.style.setProperty('--green-dim', ACCENT_DIM);
     root.style.setProperty('--accent', ACCENT);
     root.style.setProperty('--accent-dim', ACCENT_DIM);
+    auStart();
     if(!raf && !(matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) raf = requestAnimationFrame(tick);
   } else {
-    root.classList.remove('yol'); setRecolor(false);
+    root.classList.remove('yol'); setRecolor(false); auStop();
     root.style.removeProperty('--green'); root.style.removeProperty('--green-dim');
     if(raf){ cancelAnimationFrame(raf); raf = 0; }
   }

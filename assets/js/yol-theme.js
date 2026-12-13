@@ -32,14 +32,14 @@ var IMG = {
       lights:[[419,936,48],[529,888,48],[673,837,48],[250,995,40],[677,1415,40],[787,1405,40],[479,1408,32],[897,1425,36],[811,1290,40],[261,1388,24],[463,1572,24],[241,557,36],[111,241,36],[872,371,36],[890,612,36],[650,371,48]] }
 };
 
-var scene, stage, flakes, aur, cur = null, raf = 0, auTimer = 0, auEnd = 0;
+var scene, stage, flakes, aur, cur = null, raf = 0, auTimer = 0;
 
 function build(){
   if(scene) return;
   scene = document.createElement('div'); scene.id = 'yl-scene'; scene.setAttribute('aria-hidden', 'true');
   stage = document.createElement('div'); stage.id = 'yl-stage';
   scene.appendChild(stage);
-  aur = document.createElement('div'); aur.id = 'yl-aurora'; aur.innerHTML = '<i class="g"></i><i class="c"></i><i class="b"></i>';
+  aur = document.createElement('div'); aur.id = 'yl-aurora'; aur.innerHTML = '<canvas></canvas>'; auCv = aur.firstChild; auCtx = auCv.getContext('2d'); auSize();
   scene.appendChild(aur);
   var fogA = document.createElement('div'); fogA.className = 'yl-fog';
   var fogB = document.createElement('div'); fogB.className = 'yl-fog b';
@@ -47,12 +47,15 @@ function build(){
   flakes = document.createElement('canvas'); flakes.id = 'yl-snow';
   scene.appendChild(fogA); scene.appendChild(fogB); scene.appendChild(shade); scene.appendChild(flakes);
   document.body.insertBefore(scene, document.body.firstChild);
-  addEventListener('resize', layout);
+  var lw = 0, lh = 0, rt = 0;
+  addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(function(){ var w = sw(), h = sh(); if(Math.abs(w - lw) < 2 && Math.abs(h - lh) < 2) return; lw = w; lh = h; layout(); if(!auRun) auSize(); }, 120); });
 }
 
+function sw(){ return (scene && scene.clientWidth) || innerWidth; }
+function sh(){ return (scene && scene.clientHeight) || innerHeight; }
 function layout(){
   if(!scene) return;
-  var vw = innerWidth, vh = innerHeight;
+  var vw = sw(), vh = sh();
   var want = (vw / vh < 0.9) ? 'm' : 'd';
   var cfg = IMG[want];
   if(cur !== want){
@@ -68,26 +71,53 @@ function layout(){
     });
   }
   var k = Math.max(vw / cfg.w, vh / cfg.h);
+  stage.style.top = want === 'm' ? '0' : '50%';
+  stage.style.transform = want === 'm' ? 'translateX(-50%)' : 'translate(-50%,-50%)';
   stage.style.width = Math.ceil(cfg.w * k) + 'px';
   stage.style.height = Math.ceil(cfg.h * k) + 'px';
   sizeSnow();
 }
 
 
-/* ── сияние: раз в полминуты по небу проходит волна северного сияния (как порыв солнечного ветра) ── */
+/* ── сияние: раз в полминуты по небу плывёт волна северного сияния — тихая, полупрозрачная, как дым ── */
+var auCv, auCtx, auRun = false, auT0 = 0, auDur = 16000, auRev = false, auHue = 0;
+function auSize(){ if(!auCv) return; var k = 6; auCv.width = Math.max(60, Math.ceil(sw() / k)); auCv.height = Math.max(40, Math.ceil(sh() * .74 / k)); }
+function mix(a, b, t){ return Math.round(a + (b - a) * t); }
+function auFrame(ts){
+  if(!auRun) return;
+  var p = Math.max(0, (ts - auT0) / auDur);
+  var W = auCv.width, H = auCv.height;
+  if(p >= 1){ auRun = false; auCtx.clearRect(0, 0, W, H); aur.style.opacity = 0; auPlan(); return; }
+  requestAnimationFrame(auFrame);
+  var t = Math.max(0, (ts - auT0) / 1000);
+  auCtx.clearRect(0, 0, W, H);
+  var fade = Math.pow(Math.sin(Math.PI * p), .85);
+  var pos = (auRev ? 1 - p : p) * 1.5 - .25;
+  for(var x = 0; x < W; x++){
+    var u = x / W, d = (u - pos) / .34, env = Math.exp(-d * d);
+    if(env < .02) continue;
+    var fold = Math.sin(u * 9 + t * .55) * .5 + Math.sin(u * 21 - t * .9) * .3 + Math.sin(u * 37 + t * 1.6) * .2;
+    var base = H * (.64 + .12 * fold);
+    var ray = .55 + .45 * Math.sin(u * 130 + Math.sin(u * 17 + t * .8) * 3 + t * 1.1);
+    var rh = H * (.36 + .22 * (.5 + .5 * Math.sin(u * 6 + t * .4))) * (.55 + .45 * ray);
+    var al = .30 * env * fade * (.55 + .45 * ray) * (.8 + .2 * Math.sin(t * 2.2 + u * 40));
+    var hm = .5 + .5 * Math.sin(u * 5 + t * .35 + auHue);
+    var g = auCtx.createLinearGradient(0, base + H * .08, 0, base - rh);
+    g.addColorStop(0, 'rgba(' + mix(70, 120, hm) + ',' + mix(255, 225, hm) + ',' + mix(190, 255, hm) + ',0)');
+    g.addColorStop(.16, 'rgba(' + mix(70, 120, hm) + ',' + mix(255, 225, hm) + ',' + mix(190, 255, hm) + ',' + al.toFixed(3) + ')');
+    g.addColorStop(.55, 'rgba(' + mix(60, 100, hm) + ',' + mix(210, 170, hm) + ',' + mix(230, 255, hm) + ',' + (al * .6).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(150,110,255,0)');
+    auCtx.fillStyle = g; auCtx.fillRect(x, base - rh, 1.4, rh + H * .1);
+  }
+}
 function auSweep(){
-  if(!aur) return;
-  clearTimeout(auEnd);
-  aur.classList.remove('go'); void aur.offsetWidth;
-  aur.classList.toggle('rev', Math.random() < .5);
-  aur.style.setProperty('--hue', Math.round(-25 + Math.random() * 60) + 'deg');
-  aur.style.setProperty('--dur', (11 + Math.random() * 5).toFixed(1) + 's');
-  aur.classList.add('go');
-  auEnd = setTimeout(function(){ aur.classList.remove('go'); auPlan(); }, 17500);
+  if(!aur || auRun) return;
+  auSize(); auRev = Math.random() < .5; auHue = Math.random() * 6.28; auDur = 14000 + Math.random() * 5000;
+  aur.style.opacity = 1; auRun = true; auT0 = performance.now(); requestAnimationFrame(auFrame);
 }
 function auPlan(){ clearTimeout(auTimer); auTimer = setTimeout(function(){ if(document.hidden) auPlan(); else auSweep(); }, 24000 + Math.random() * 26000); }
 function auStart(){ if(matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; clearTimeout(auTimer); auTimer = setTimeout(auSweep, 5000); }
-function auStop(){ clearTimeout(auTimer); clearTimeout(auEnd); if(aur) aur.classList.remove('go'); }
+function auStop(){ clearTimeout(auTimer); auRun = false; if(aur){ aur.style.opacity = 0; if(auCtx) auCtx.clearRect(0, 0, auCv.width, auCv.height); } }
 window.yolAurora = auSweep;
 
 /* ── снегопад ── */
@@ -95,15 +125,15 @@ var S = [], ctx, dpr = 1, lastT = 0;
 function sizeSnow(){
   if(!flakes) return;
   dpr = Math.min(2, devicePixelRatio || 1);
-  flakes.width = innerWidth * dpr; flakes.height = innerHeight * dpr;
+  flakes.width = sw() * dpr; flakes.height = sh() * dpr;
   ctx = flakes.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  var n = innerWidth < 700 ? 38 : 80;
+  var n = sw() < 700 ? 38 : 80;
   while(S.length < n) S.push(newFlake(true));
   S.length = n;
 }
 function newFlake(anywhere){
   var big = Math.random() < .16;
-  return { x:Math.random() * innerWidth, y:anywhere ? Math.random() * innerHeight : -10,
+  return { x:Math.random() * sw(), y:anywhere ? Math.random() * sh() : -10,
     r:big ? 2.2 + Math.random() * 1.8 : .7 + Math.random() * 1.5,
     vy:(big ? 34 : 16) + Math.random() * 30, sway:10 + Math.random() * 26, ph:Math.random() * 6.28, fr:.3 + Math.random() * .8,
     a:(big ? .5 : .55) + Math.random() * .4, blur:big };
@@ -112,11 +142,11 @@ function tick(t){
   raf = requestAnimationFrame(tick);
   if(document.hidden || !ctx){ lastT = t; return; }
   var dt = Math.min(.05, (t - (lastT || t)) / 1000); lastT = t;
-  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  ctx.clearRect(0, 0, sw(), sh());
   for(var i = 0; i < S.length; i++){
     var f = S[i];
     f.y += f.vy * dt; f.ph += f.fr * dt;
-    if(f.y > innerHeight + 10){ S[i] = newFlake(false); continue; }
+    if(f.y > sh() + 10){ S[i] = newFlake(false); continue; }
     var x = f.x + Math.sin(f.ph) * f.sway;
     ctx.globalAlpha = f.a;
     if(f.blur){ var g = ctx.createRadialGradient(x, f.y, 0, x, f.y, f.r * 2); g.addColorStop(0, 'rgba(235,250,255,.95)'); g.addColorStop(1, 'rgba(235,250,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, f.y, f.r * 2, 0, 6.2832); ctx.fill(); }

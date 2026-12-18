@@ -1,4 +1,4 @@
-/* ══ Тема «Самайн»: оранжевая пилюля, доступна 20.10–15.11 ══
+/* ══ Тема «Самайн»: оранжевая пилюля, доступна 29.10–15.11 (с 3 дней до Самайна) ══
    Фон-картина + мерцание фонарей и тыкв + туман + падающие листья.
    Подключается в конце <body> после основных скриптов страницы. */
 (function(){
@@ -15,7 +15,7 @@ function inSeason(){
     if(localStorage.getItem('sm_preview') === '1') return true;
   }catch(e){}
   var d = new Date(), m = d.getMonth() + 1, day = d.getDate();
-  return (m === 10 && day >= 20) || (m === 11 && day <= 15);
+  return (m === 10 && day >= 29) || (m === 11 && day <= 15);
 }
 function lsGet(){ try{ return localStorage.getItem(KEY); }catch(e){ return null; } }
 function lsSet(v){ try{ localStorage.setItem(KEY, v); }catch(e){} }

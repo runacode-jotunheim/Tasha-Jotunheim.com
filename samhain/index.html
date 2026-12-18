@@ -113,6 +113,7 @@ html.in-tg #sg-game.sg-immersive #sg-ov{padding-top:calc(10px + var(--tg-safe-ar
   #sg-ov-btns .sg-btn{flex:1;padding:8px 0;font-size:18px}
   .sg-foot{margin-top:8px}
 }
+#sg-game.sg-nohud #sg-score,#sg-game.sg-nohud #sg-mid,#sg-game.sg-nohud #sg-lives{display:none}
 </style>
 <link rel="stylesheet" href="../assets/css/navback.css?v=1">
 <link rel="stylesheet" href="../assets/css/samhain-theme.css?v=10">
@@ -136,6 +137,14 @@ html.in-tg #sg-game.sg-immersive #sg-ov{padding-top:calc(10px + var(--tg-safe-ar
   <p class="sg-sub">Выбери игру. Победа — промокод на скидку.</p>
   <a class="sg-tgbar" id="sg-tgbar" href="#">Есть Telegram? Открой игры там — на весь экран &#9654;</a>
   <div class="sg-tiles">
+    <button class="sg-tile" data-game="night">
+      <canvas class="sg-prev" data-prev="night"></canvas>
+      <div class="sg-tile-info">
+        <div class="sg-tile-name">Долгая ночь</div>
+        <div class="sg-tile-desc">Йольский костёр, ледяные духи и 90 секунд до рассвета. Держи огонь!</div>
+        <div class="sg-tile-meta"><span class="sg-jc">JC</span> · подарочный режим · прохождение</div>
+      </div>
+    </button>
     <button class="sg-tile" data-game="grave">
       <canvas class="sg-prev" data-prev="grave"></canvas>
       <div class="sg-tile-info">
@@ -184,9 +193,21 @@ html.in-tg #sg-game.sg-immersive #sg-ov{padding-top:calc(10px + var(--tg-safe-ar
 
 <script src="https://telegram.org/js/telegram-web-app.js?57" async></script>
 <script src="../assets/js/games-link.js?v=2"></script>
-<script src="samhain-games.js?v=27" charset="utf-8"></script>
+<script src="yol-night.js?v=1" charset="utf-8"></script>
+<script src="samhain-games.js?v=28" charset="utf-8"></script>
 <script src="../assets/js/navback.js?v=1"></script>
 <script src="../assets/js/samhain-theme.js?v=10" charset="utf-8"></script>
 <script src="../assets/js/yol-theme.js?v=2" charset="utf-8"></script>
+<script>
+/* Сезонный хаб: в Йоль показываем «Долгую ночь», игры Самайна убираем; вне Йоля наоборот */
+(function(){
+  var yule = document.documentElement.classList.contains('yl-season');
+  [].forEach.call(document.querySelectorAll('.sg-tile'), function(t){
+    var night = t.getAttribute('data-game') === 'night';
+    t.style.display = (night ? !yule : yule) ? 'none' : '';
+  });
+  try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+})();
+</script>
 </body>
 </html>

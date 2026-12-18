@@ -560,7 +560,7 @@ function openGame(g){
   requestAnimationFrame(function(){
     g.setup(); g.reset(); g.draw();
     checkRotate();
-    showOv(g.title, g.rules, [
+    showOv(g.title, g.rules, g.startButtons ? g.startButtons() : [
       {label:'▶ Играть', fn:startGame},
       {label:'К играм', ghost:true, fn:closeGame}
     ]);
@@ -589,10 +589,10 @@ function endGame(win){
   running = false;
   var g = current;
   g.draw();
-  var btns = [{label:'↻ Ещё раз', fn:startGame}, {label:'К играм', ghost:true, fn:closeGame}];
+  var btns = g.endButtons ? g.endButtons(win) : [{label:'↻ Ещё раз', fn:startGame}, {label:'К играм', ghost:true, fn:closeGame}];
   if(win){
     vibrate([60,40,60]);
-    showOv('Победа!', g.winText() + '<div class="sg-code">Здесь будет промокод — подключим при запуске на сайте</div>', btns);
+    showOv(g.winTitle || 'Победа!', g.winText() + (g.noPromo ? '' : '<div class="sg-code">Здесь будет промокод — подключим при запуске на сайте</div>'), btns);
   } else {
     showOv('Не вышло', g.loseText(), btns);
   }
@@ -607,7 +607,7 @@ function pauseGame(){
 }
 function closeGame(){
   running = false; cancelAnimationFrame(raf); hideOv();
-  gameEl.classList.remove('sg-immersive');
+  gameEl.classList.remove('sg-immersive'); gameEl.classList.remove('sg-nohud');
   rotateEl.classList.remove('show'); rotatePaused = false; exitLandscapeLock();
   if(TGA){ try{ TGA.BackButton.hide(); }catch(e){} tgOrientation(false); }
   gameEl.classList.remove('open');
@@ -1260,6 +1260,12 @@ var Runner = {
 
 /* ── Хаб ── */
 var GAMES = {grave:Grave, runner:Runner};
+/* внешние игры (например «Долгая ночь») регистрируются через window.SG_EXTRA */
+var SG_API = {$:$, rand:rand, lerp:lerp, clamp01:clamp01, rrect:rrect, ell:ell, glow:glow, vibrate:vibrate, lsGet:lsGet, lsSet:lsSet, seeded:seeded,
+  DPR:DPR, TOUCH:TOUCH, gameEl:gameEl, stage:stage, canvas:canvas, ctx:ctx, hint:hint, sizeCanvas:sizeCanvas, showOv:showOv, hideOv:hideOv,
+  startGame:startGame, resumeGame:resumeGame, pauseGame:pauseGame, closeGame:closeGame, endGame:endGame, burst:burst, stepParticles:stepParticles,
+  stopLoop:function(){ running = false; }, isRunning:function(){ return running; }};
+(window.SG_EXTRA || []).forEach(function(f){ try{ var g = f(SG_API); if(g && g.id) GAMES[g.id] = g; }catch(e){ try{ console.error(e); }catch(_){} } });
 
 function drawPreviews(){
   var list = document.querySelectorAll('canvas[data-prev]');
@@ -1282,6 +1288,8 @@ function drawPreviews(){
       });
       var gb = graveEntityBox('ghost', k);
       c.globalAlpha = 0.85; artGhost(c, k*0.75, k*0.9, gb.w*0.9, gb.h*0.9); c.globalAlpha = 1;
+    } else if(cv.getAttribute('data-prev') === 'night'){
+      if(GAMES.night && GAMES.night.preview){ c.setTransform(DPR,0,0,DPR,0,0); GAMES.night.preview(c, w); }
     } else {
       var LH = 72, kk = w/LH;
       c.setTransform(DPR*kk,0,0,DPR*kk,0,0);

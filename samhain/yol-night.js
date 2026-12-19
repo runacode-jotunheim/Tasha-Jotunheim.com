@@ -18,32 +18,32 @@ function pick(list){ return list[Math.floor(Math.random() * list.length)]; }
 /* ───────── ХАРАКТЕРИСТИКИ ВРАГОВ ───────── */
 /* hp — сердечек, dmg — % костра за удар, spd — скорость (px/с на 430-px экране), pass — как проходит забор */
 var MOBS = {
-  spirit: {name:'Ледяной дух',    hp:1, dmg:10, spd:70,  size:26, pts:1,  pass:'fly',  desc:'Летит над забором. Одно касание.'},
-  elf:    {name:'Домовой-эльф',   hp:2, dmg:20, spd:56,  size:34, pts:2,  pass:'stop', desc:'Ломает забор за 3 удара.'},
-  big:    {name:'Большой эльф-дух', hp:3, dmg:25, spd:42, size:50, pts:3,  pass:'stop', desc:'Медленный, но бьёт больно.'},
-  beetle: {name:'Ледяной жук',    hp:1, dmg:5,  spd:84,  size:20, pts:1,  pass:'stop', desc:'Мелкий и юркий. Лечит боссов.'},
-  pup:    {name:'Ледяной щенок',  hp:2, dmg:15, spd:122, size:34, pts:2,  pass:'jump', desc:'Очень быстрый, перепрыгивает забор.'},
+  spirit: {name:'Ледяной дух',    hp:1, dmg:14, spd:70,  size:26, pts:1,  pass:'fly',  desc:'Летит над забором. Одно касание. −14 костру.'},
+  elf:    {name:'Домовой-эльф',   hp:2, dmg:20, spd:56,  size:34, pts:2,  pass:'stop', desc:'Ломает забор за 3 удара. −20 костру.'},
+  big:    {name:'Большой эльф-дух', hp:3, dmg:26, spd:42, size:50, pts:3,  pass:'stop', desc:'Медленный, но бьёт больно. −26 костру.'},
+  beetle: {name:'Ледяной жук',    hp:1, dmg:8,  spd:84,  size:20, pts:1,  pass:'stop', desc:'Мелкий и юркий. Лечит боссов. −8 костру.'},
+  pup:    {name:'Ледяной щенок',  hp:2, dmg:18, spd:122, size:34, pts:2,  pass:'jump', desc:'Очень быстрый, перепрыгивает забор. −18 костру.'},
   monkey: {name:'Снежная обезьяна', hp:2, dmg:0, spd:52, size:40, pts:3,  pass:'stop', desc:'Кидает снежки в экран. Снежок стирается касанием.'},
-  snow:   {name:'Снеговик-эльф',  hp:5, dmg:33, spd:30,  size:86, pts:25, pass:'stop', desc:'Босс. Лечится рядом с жуками.', boss:true},
-  yeti:   {name:'Снежный человек', hp:9, dmg:34, spd:28, size:96, pts:40, pass:'stop', desc:'Босс. Забор — с одного удара, костёр — за три.', boss:true}
+  snow:   {name:'Снеговик-эльф',  hp:5, dmg:34, spd:30,  size:86, pts:25, pass:'stop', desc:'Босс. Лечится рядом с жуками. −34 костру.', boss:true},
+  yeti:   {name:'Снежный человек', hp:9, dmg:36, spd:28, size:96, pts:40, pass:'stop', desc:'Босс. Забор — с одного удара, костёр — за три. −36 костру.', boss:true}
 };
 
 /* ───────── УРОВНИ (мир 1) ───────── */
 var WORLD1 = [
-  {id:'1-1', lanes:['L','R'],            fence:false, mobs:{spirit:3, elf:2},                                   speed:[1.00,1.16], logs:1, dens:1.0},
-  {id:'1-2', lanes:['L','R'],            fence:false, mobs:{spirit:3, elf:2, big:1.4, beetle:1},                 speed:[1.14,1.32], logs:1, dens:1.1},
-  {id:'1-3', lanes:['L','R','TR'],       fence:true,  mobs:{spirit:3, elf:2, big:1.4, beetle:1, pup:1.4},       speed:[1.24,1.42], logs:2, dens:1.15},
-  {id:'1-4', lanes:['L','R','TR'],       fence:true,  mobs:{spirit:2, elf:2, big:1.3, beetle:1, pup:1.4, monkey:1.4}, speed:[1.34,1.56], logs:2, dens:1.2},
-  {id:'1-5', lanes:['L','R','TR','TL'],  fence:true,  mobs:{spirit:2, elf:2, big:1.3, beetle:1, pup:1.3, monkey:1}, speed:[1.44,1.7], logs:2, dens:1.25, boss:'yeti'}
+  {id:'1-1', lanes:['L','R'],            fence:true, mobs:{spirit:3, elf:2},                                   speed:[1.00,1.16], logs:1, dens:1.0},
+  {id:'1-2', lanes:['L','R'],            fence:true, mobs:{spirit:3, elf:2, big:1.4, beetle:1},                 speed:[1.14,1.32], logs:1, dens:1.1},
+  {id:'1-3', lanes:['L','R','TR'],       fence:true, mobs:{spirit:3, elf:2, big:1.4, beetle:1, pup:1.4},       speed:[1.24,1.42], logs:2, dens:1.15},
+  {id:'1-4', lanes:['L','R','TR'],       fence:true, mobs:{spirit:2, elf:2, big:1.3, beetle:1, pup:1.4, monkey:1.4}, speed:[1.34,1.56], logs:2, dens:1.2},
+  {id:'1-5', lanes:['L','R','TR','TL'],  fence:true, mobs:{spirit:2, elf:2, big:1.3, beetle:1, pup:1.3, monkey:1}, speed:[1.44,1.7], logs:2, dens:1.25, boss:'yeti'}
 ];
-var GIFT = {id:'🎁', lanes:['L','R','TR'], fence:false, mobs:{spirit:3, elf:2, big:1.3, beetle:0.8, pup:1.2}, speed:[1.0,1.5], logs:1, dens:1.1, boss:'snow', gift:true};
+var GIFT = {id:'🎁', lanes:['L','R','TR'], fence:true, mobs:{spirit:3, elf:2, big:1.3, beetle:0.8, pup:1.2}, speed:[1.0,1.5], logs:1, dens:1.1, boss:'snow', gift:true};
 var PHASES = [
   {name:'СУМЕРКИ', at:0},
   {name:'ПОЛНОЧЬ', at:0.22},
   {name:'САМЫЙ ТЁМНЫЙ ЧАС', at:0.5},
   {name:'ПРЕДРАССВЕТЬЕ', at:0.78}
 ];
-var MAX_LOGS = 6, BEST_KEY = 'jv_night_best';
+var MAX_MATERIAL = 6, LOG_HEAL = 7, BEST_KEY = 'jv_night_best';
 
 /* ───────── АРТ ───────── */
 function heart(c, x, y, r, full){
@@ -227,7 +227,7 @@ function sprite(type, size){
 var Night = {
   id:'night', title:'Долгая ночь', noPromo:false, winTitle:'Рассвет!',
   rules:'<div class="sg-goal">Продержись <b>90 секунд</b> до рассвета</div>' +
-    '<div style="font-size:12px;line-height:1.6">Ледяные духи ползут к Йольскому костру. <b>Касанием</b> прогоняй их, подбирай <b>поленья</b>, кидай в костёр, строй забор.<br><b>Подарочный</b>: одна ночь, победа даёт промокод.<br><b>Прохождение</b>: уровни 1-1…1-5, каждый быстрее и хитрее.</div>',
+    '<div style="font-size:12px;line-height:1.6">Ледяные духи ползут к Йольскому костру. <b>Касанием</b> прогоняй их. <b>Поленья</b> сами подкидывают огня, как только их подберёшь, и копятся в запасе — коснись прохода, чтобы поставить из запаса секцию забора.<br><b>Подарочный</b>: одна ночь, победа даёт промокод.<br><b>Прохождение</b>: уровни 1-1…1-5, каждый быстрее и хитрее.</div>',
   mode:'gift', ready:false,
 
   startButtons:function(){
@@ -265,7 +265,7 @@ var Night = {
     this.orbR = clamp(Math.min(W * 0.1, H * 0.065), 28, 56) * (W > 700 ? 1.1 : 1.15);
     this.hudH = Math.round(this.orbR * 2 + 16 * S);
     this.fh = H - this.hudH;
-    this.fx = W / 2; this.fy = this.fh * 0.5;
+    this.fx = W / 2; this.fy = this.fh * 0.6;
     var fx = this.fx, fy = this.fy;
     this.lanes = {
       L:{sx:-50, sy:fy + 16 * S, ax:fx - 52 * S, ay:fy + 18 * S},
@@ -297,13 +297,13 @@ var Night = {
   reset:function(){
     this.ready = true; this.t = 0; this.time = 0; this.tAnim = 0;
     this.points = 0; this.noPromo = (this.mode === 'story');
-    this.levelIdx = 0;
+    this.levelIdx = 0; this.material = 0;
     this.initLevel();
   },
   initLevel:function(){
     this.cfg = this.mode === 'gift' ? GIFT : WORLD1[this.levelIdx];
     this.time = 0; this.phase = -1; this.energy = 100; this.regenDebuff = 0;
-    this.enemies = []; this.logs = []; this.panel = []; this.held = -1; this.fx_ = []; this.pops = []; this.splats = [];
+    this.enemies = []; this.logs = []; this.fx_ = []; this.pops = []; this.splats = [];
     this.fences = {}; for(var k in this.lanes) this.fences[k] = {n:0, hp:0};
     this.spawnT = 1.4; this.logT = 3.2; this.lastLane = ''; this.shake = 0; this.flash = 0; this.bossDone = false; this.stormT = 0;
     this.banners = []; this.state = 'intro'; this.introT = 0; this.cleared = false;
@@ -338,7 +338,7 @@ var Night = {
         if(this.mode === 'story' && this.levelIdx < WORLD1.length - 1){
           var self = this;
           A.stopLoop();
-          A.showOv('Уровень ' + this.cfg.id + ' пройден', 'Заработано: <b>' + this.points + ' <span class="sg-jc">JC</span></b><br>Костёр горит на ' + Math.round(this.energy) + '%.',
+          A.showOv('Уровень ' + this.cfg.id + ' пройден', 'Заработано: <b>' + this.points + ' <span class="sg-jc">JC</span></b><br>Костёр горит на ' + Math.round(this.energy) + ' из 100.',
             [{label:'▶ Дальше: уровень ' + WORLD1[this.levelIdx + 1].id, fn:function(){ self.nextLevel(); A.resumeGame(); }}, {label:'В главное меню', ghost:true, fn:A.closeGame}]);
         } else A.endGame(true);
       }
@@ -397,7 +397,7 @@ var Night = {
         if(e.state === 'attack') attacking++;
         if(e.atk <= 0){
           if(e.state === 'attack'){
-            this.energy -= M.dmg; this.shake = 0.18; this.flash = 0.5; this.addPop(this.fx + rand(-20, 20), this.fy - 40 * S, '-' + M.dmg + '%', '#ff8a8a'); vibrate(15);
+            this.energy -= M.dmg; this.shake = 0.18; this.flash = 0.5; this.addPop(this.fx + rand(-20, 20), this.fy - 40 * S, '-' + M.dmg, '#ff8a8a'); vibrate(15);
             A.burst(this.fx_, this.fx, this.fy, '255,140,70', 6, 120 * S);
             e.atk = M.boss ? 1.4 : 1.1; e.swing = 1;
             if(this.energy <= 0){ this.energy = 0; return A.endGame(false); }
@@ -438,7 +438,12 @@ var Night = {
     var cfg = this.cfg, prog = this.time / LV, lanes = cfg.lanes;
     var avail = lanes.slice();
     if(cfg.gift && prog < 0.3) avail = avail.filter(function(l){ return l === 'L' || l === 'R'; });
-    var lane = pick(avail); if(lane === this.lastLane && avail.length > 1) lane = pick(avail); this.lastLane = lane;
+    // уже к концу этой ночи даём предвкусить новую сторону, даже если по уровню её ещё нет
+    var tease = (avail.length === 2 && prog > 0.68 && avail.indexOf('TR') < 0);
+    var lane;
+    if(tease && Math.random() < 0.3) lane = 'TR';
+    else { lane = pick(avail); if(lane === this.lastLane && avail.length > 1 && Math.random() < 0.6) lane = pick(avail); }
+    this.lastLane = lane;
     var bag = [], total = 0, ph = this.phase;
     for(var t in cfg.mobs){
       var w = cfg.mobs[t];
@@ -472,44 +477,29 @@ var Night = {
   /* ── касания ── */
   hudGeom:function(){
     var w = this.w, h = this.h, r = this.orbR, S = this.S;
-    var availW = w - 2 * (2 * r + 12), gap = 4 * S, cell = Math.min(46 * S, (availW - 5 * gap) / (MAX_LOGS + 1));
-    var cy = h - cell / 2 - 10 * S, total = (MAX_LOGS + 1) * cell + MAX_LOGS * gap, x0 = w / 2 - total / 2;
-    return {r:r, cell:cell, gap:gap, cy:cy, x0:x0, orbY:h - r - 8 * S, fireX:r + 8 * S, timeX:w - r - 8 * S, pauseX:x0 + MAX_LOGS * (cell + gap) + cell / 2, help:{x:w - 26 * S, y:26 * S, r:17 * S}};
+    var cell = Math.min(50 * S, r * 1.3), gap = 14 * S;
+    var cy = h - cell / 2 - 10 * S, total = cell * 2 + gap, x0 = w / 2 - total / 2;
+    return {r:r, cell:cell, gap:gap, cy:cy, x0:x0, matX:x0 + cell / 2, orbY:h - r - 8 * S, fireX:r + 8 * S, timeX:w - r - 8 * S, pauseX:x0 + cell + gap + cell / 2, help:{x:w - 26 * S, y:26 * S, r:17 * S}};
   },
   tap:function(x, y){
     var G = this.hudGeom(), S = this.S, i, e;
-    if(dist(x, y, G.pauseX, G.cy) < G.cell * 0.6){ A.pauseGame(); return; }
+    if(dist(x, y, G.pauseX, G.cy) < G.cell * 0.65){ A.pauseGame(); return; }
     if(dist(x, y, G.help.x, G.help.y) < G.help.r + 8){ this.showHelp(false); return; }
     if(this.state !== 'play') return;
-    // слоты поленьев
-    for(i = 0; i < MAX_LOGS; i++){
-      var sx = G.x0 + i * (G.cell + G.gap) + G.cell / 2;
-      if(Math.abs(x - sx) < G.cell / 2 + 2 && Math.abs(y - G.cy) < G.cell / 2 + 6){
-        if(i < this.panel.length) this.held = (this.held === i ? -1 : i);
-        return;
-      }
-    }
     if(y > this.fh) return;
     // снежки на экране — стираем
     for(i = this.splats.length - 1; i >= 0; i--){ var sp = this.splats[i]; if(dist(x, y, sp.x, sp.y) < sp.r){ this.splats.splice(i, 1); A.burst(this.fx_, x, y, '240,250,255', 8, 100 * S); return; } }
-    // полено в руке: костёр или забор
-    if(this.held >= 0 && this.held < this.panel.length){
-      if(dist(x, y, this.fx, this.fy) < 64 * S){ this.feedFire(); return; }
-      if(this.cfg.fence){
-        for(var k in this.lanes){
-          if(this.cfg.lanes.indexOf(k) < 0) continue;
-          var L = this.lanes[k];
-          if(dist(x, y, L.fxp, L.fyp) < 46 * S){ this.buildFence(k); return; }
-        }
-      }
-    }
-    // собрать полено
+    // собрать полено: сразу лечит костёр и уходит в запас на стройку
     for(i = this.logs.length - 1; i >= 0; i--){
       var lg = this.logs[i];
-      if(dist(x, y, lg.x, lg.y) < 34 * S){
-        if(this.panel.length < MAX_LOGS){ this.panel.push(1); this.logs.splice(i, 1); this.addPop(lg.x, lg.y - 18 * S, '+полено', '#e9c9a0'); vibrate(8); }
-        else this.addPop(lg.x, lg.y - 18 * S, 'сумка полна', '#ffb0b0');
-        return;
+      if(dist(x, y, lg.x, lg.y) < 36 * S){ this.logs.splice(i, 1); this.pickLog(lg.x, lg.y); return; }
+    }
+    // стройка: коснись прохода, чтобы поставить секцию забора из запаса
+    if(this.cfg.fence && this.material > 0){
+      for(var k in this.lanes){
+        if(this.cfg.lanes.indexOf(k) < 0) continue;
+        var L = this.lanes[k];
+        if(dist(x, y, L.fxp, L.fyp) < 44 * S){ this.buildFence(k); return; }
       }
     }
     // удар по врагу
@@ -526,18 +516,17 @@ var Night = {
       this.addPop(x, y, '·', 'rgba(190,230,255,.6)');
     }
   },
-  feedFire:function(){
-    this.panel.splice(this.held, 1); this.held = -1;
-    this.energy = Math.min(100, this.energy + 12); this.flash = 0.35; vibrate(18);
-    var R = 150 * this.S, self = this;
-    A.burst(this.fx_, this.fx, this.fy, '255,150,70', 22, 220 * this.S);
-    this.addPop(this.fx, this.fy - 56 * this.S, '+12%', '#ffb870');
-    this.enemies.slice().forEach(function(e){ if(dist(self.posX(e), self.posY(e), self.fx, self.fy) < R){ e.hp--; e.flash = 1; if(e.hp <= 0) self.killEnemy(e); } });
+  pickLog:function(x, y){
+    var heal = Math.min(LOG_HEAL, 100 - this.energy);
+    this.energy = Math.min(100, this.energy + LOG_HEAL);
+    if(this.material < MAX_MATERIAL) this.material++;
+    this.addPop(x, y - 18 * this.S, heal > 0 ? '+' + heal : 'запас +1', '#ffb870'); vibrate(8);
+    A.burst(this.fx_, x, y, '255,180,110', 8, 110 * this.S);
   },
   buildFence:function(k){
     var f = this.fences[k];
-    if(f.n >= 3){ this.addPop(this.lanes[k].fxp, this.lanes[k].fyp - 30 * this.S, 'забор готов', '#ffe0b0'); return; }
-    this.panel.splice(this.held, 1); this.held = -1; f.n++; f.hp = Math.min(6, f.hp + 2);
+    if(f.n >= 3){ this.addPop(this.lanes[k].fxp, this.lanes[k].fyp - 30 * this.S, 'готово', '#ffe0b0'); return; }
+    this.material--; f.n++; f.hp = Math.min(6, f.hp + 2);
     A.burst(this.fx_, this.lanes[k].fxp, this.lanes[k].fyp, '190,140,90', 8, 100 * this.S); vibrate(12);
   },
 
@@ -546,9 +535,9 @@ var Night = {
     var self = this, types = ['spirit', 'elf', 'big', 'beetle', 'pup', 'monkey', 'snow', 'yeti'];
     var rows = types.map(function(t){
       var M = MOBS[t], hp = ''; for(var i = 0; i < M.hp; i++) hp += '❤';
-      return '<div style="display:flex;align-items:center;gap:8px;text-align:left"><img src="' + sprite(t, 46) + '" width="42" height="42" style="flex:none"><div style="font-size:11px;line-height:1.35"><b>' + M.name + '</b> <span style="color:#ff7a7a">' + hp + '</span> <span style="opacity:.7">−' + M.dmg + '%</span><br>' + M.desc + '</div></div>';
+      return '<div style="display:flex;align-items:center;gap:8px;text-align:left"><img src="' + sprite(t, 46) + '" width="42" height="42" style="flex:none"><div style="font-size:11px;line-height:1.35"><b>' + M.name + '</b> <span style="color:#ff7a7a">' + hp + '</span><br>' + M.desc + '</div></div>';
     }).join('');
-    var html = '<div style="font-size:11.5px;line-height:1.5;margin-bottom:8px"><b>Цель:</b> продержаться до рассвета (часы справа внизу). Если костёр (круг слева) погаснет, ночь проиграна.<br><b>Касание</b> по врагу — удар, сердечки над головой показывают, сколько ударов осталось.<br><b>Поленья</b> появляются на снегу: коснись, чтобы взять. Выбери полено внизу, затем коснись <b>костра</b> (+12% и вспышка) или места <b>забора</b> (с уровня 1-3: одно полено — одна секция, до трёх).</div>' +
+    var html = '<div style="font-size:11.5px;line-height:1.5;margin-bottom:8px"><b>Цель:</b> продержаться до рассвета (часы справа внизу). Костёр слева — его здоровье из 100; если дойдёт до нуля, ночь проиграна.<br><b>Касание</b> по врагу — удар, сердечки над головой показывают, сколько ударов осталось.<br><b>Поленья</b> появляются на снегу: коснись — костёр сразу подлечится, а полено уйдёт в запас (счётчик у паузы). Коснись прохода, пока есть запас, чтобы поставить секцию забора (до трёх).</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;max-height:34vh;overflow:auto">' + rows + '</div>';
     A.stopLoop();
     A.showOv('Как играть', html, fromStart ? [{label:'Назад', fn:function(){ A.showOv(self.title, self.rules, self.startButtons()); }}]
@@ -605,16 +594,17 @@ var Night = {
     for(i = 0; i < this.enemies.length; i++){ var en = this.enemies[i]; list.push({y:this.posY(en), kind:'mob', e:en}); }
     list.push({y:fy + 30 * S, kind:'fire'});
     list.sort(function(a, b){ return a.y - b.y; });
-    // слоты забора (подсказка при полене в руке)
-    if(this.cfg.fence && this.held >= 0){
+    // слоты забора (подсказка, когда в запасе есть полено)
+    if(this.cfg.fence && this.material > 0){
       for(k in this.lanes){ if(this.cfg.lanes.indexOf(k) < 0) continue; var Ls = this.lanes[k]; c.strokeStyle = 'rgba(255,220,170,' + (0.5 + 0.3 * Math.sin(t * 6)) + ')'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(Ls.fxp, Ls.fyp, 30 * S, 0, TAU); c.stroke(); c.setLineDash([]); }
     }
     for(i = 0; i < list.length; i++){
       var it = list[i];
-      if(it.kind === 'fire') artFire(c, fx, fy, 74 * S, e100, t);
+      if(it.kind === 'fire') artFire(c, fx, fy, 84 * S, e100, t);
       else if(it.kind === 'fence') this.drawFence(c, it.k);
       else this.drawMob(c, it.e);
     }
+    this.drawForeground(c, fh);
     // поленья на снегу
     for(i = 0; i < this.logs.length; i++){
       var lg = this.logs[i], blink = lg.life < 1.6 ? (Math.sin(t * 20) > 0 ? 1 : 0.35) : 1;
@@ -644,6 +634,19 @@ var Night = {
     c.restore();
     this.drawHud(c, t);
     this.drawBanners(c);
+  },
+  drawForeground:function(c, fh){
+    var w = this.w, S = this.S;
+    function mound(side){
+      var sgn = side < 0 ? 1 : -1, bx = side < 0 ? 0 : w, w0 = w * (0.34 + 0.06 * S), h0 = fh * 0.26;
+      var g = c.createLinearGradient(0, fh - h0, 0, fh); g.addColorStop(0, 'rgba(4,10,22,0)'); g.addColorStop(1, 'rgba(3,8,18,0.92)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(bx, fh);
+      c.quadraticCurveTo(bx + sgn * w0 * 0.35, fh - h0 * 0.55, bx + sgn * w0, fh - h0 * 0.15);
+      c.lineTo(bx + sgn * w0, fh); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(210,235,250,0.5)'; c.lineWidth = Math.max(1.2, 2 * S);
+      c.beginPath(); c.moveTo(bx, fh - 1); c.quadraticCurveTo(bx + sgn * w0 * 0.35, fh - h0 * 0.55, bx + sgn * w0, fh - h0 * 0.15); c.stroke();
+    }
+    mound(-1); mound(1);
   },
   drawFence:function(c, k){
     var L = this.lanes[k], f = this.fences[k], S = this.S, n = f.n;
@@ -683,17 +686,18 @@ var Night = {
     c.fillStyle = pg; c.fillRect(0, this.fh, w, this.hudH);
     c.fillStyle = 'rgba(160,215,240,0.25)'; c.fillRect(0, this.fh, w, 1);
     // шар костра (слева)
-    this.orb(c, G.fireX, G.orbY, r, clamp01(this.energy / 100), 'rgba(255,110,50,0.96)', 'rgba(255,200,120,0.92)', Math.round(this.energy) + '%', 'КОСТЁР', t, this.energy < 30);
+    this.orb(c, G.fireX, G.orbY, r, clamp01(this.energy / 100), 'rgba(255,110,50,0.96)', 'rgba(255,200,120,0.92)', Math.round(this.energy) + '', 'КОСТЁР', t, this.energy < 30);
     // шар часов (справа): время до рассвета
     var left = Math.max(0, LV - this.time), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
     this.orb(c, G.timeX, G.orbY, r, clamp01(left / LV), 'rgba(70,120,210,0.96)', 'rgba(150,215,245,0.9)', mm + ':' + (ss < 10 ? '0' : '') + ss, 'РАССВЕТ', t, false);
-    // поленья
-    for(i = 0; i < MAX_LOGS; i++){
-      var sx = G.x0 + i * (G.cell + G.gap), has = i < this.panel.length, sel = (i === this.held);
-      c.fillStyle = sel ? 'rgba(255,170,90,0.35)' : 'rgba(10,22,44,0.85)'; rrect(c, sx, G.cy - G.cell / 2, G.cell, G.cell, 8 * S); c.fill();
-      c.strokeStyle = sel ? 'rgba(255,200,140,0.95)' : 'rgba(150,200,230,0.4)'; c.lineWidth = sel ? 2 : 1; c.stroke();
-      if(has) artLog(c, sx + G.cell * 0.1, G.cy - G.cell * 0.18, G.cell * 0.8, G.cell * 0.36);
-    }
+    // запас поленьев для стройки
+    var matOn = this.cfg.fence && this.material > 0;
+    c.fillStyle = 'rgba(10,22,44,0.9)'; rrect(c, G.matX - G.cell / 2, G.cy - G.cell / 2, G.cell, G.cell, 10 * S); c.fill();
+    c.strokeStyle = matOn ? 'rgba(255,200,140,0.9)' : 'rgba(150,200,230,0.35)'; c.lineWidth = matOn ? 2 : 1; c.stroke();
+    artLog(c, G.matX - G.cell * 0.34, G.cy - G.cell * 0.12, G.cell * 0.68, G.cell * 0.3);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = Math.round(G.cell * 0.4) + "px 'VT323', monospace";
+    c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillText(this.material, G.matX + 1, G.cy + G.cell * 0.32 + 1);
+    c.fillStyle = this.material > 0 ? '#ffd9a0' : '#9fb8c8'; c.fillText(this.material, G.matX, G.cy + G.cell * 0.32);
     // пауза
     c.fillStyle = 'rgba(10,22,44,0.9)'; c.beginPath(); c.arc(G.pauseX, G.cy, G.cell / 2, 0, TAU); c.fill(); c.strokeStyle = 'rgba(190,225,245,0.7)'; c.lineWidth = 1.5; c.stroke();
     c.fillStyle = '#d6efff'; rrect(c, G.pauseX - G.cell * 0.17, G.cy - G.cell * 0.2, G.cell * 0.12, G.cell * 0.4, 2); c.fill(); rrect(c, G.pauseX + G.cell * 0.05, G.cy - G.cell * 0.2, G.cell * 0.12, G.cell * 0.4, 2); c.fill();
@@ -727,7 +731,11 @@ var Night = {
     }
   },
   bannerText:function(c, x, y, text, sub, a, sc, big){
-    var S = this.S, size = Math.round(Math.min(this.w * 0.1, 64 * S) * (big || 1) * (text.length > 14 ? 0.78 : 1));
+    var S = this.S, maxW = this.w * 0.9;
+    var size = Math.round(Math.min(this.w * 0.1, 64 * S) * (big || 1) * (text.length > 14 ? 0.78 : 1));
+    c.font = '900 ' + size + "px 'Cinzel', serif";
+    var mw = c.measureText(text).width;
+    if(mw > maxW) size = Math.max(12, Math.floor(size * maxW / mw));
     c.save(); c.translate(x, y); c.scale(sc, sc); c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = '900 ' + size + "px 'Cinzel', serif"; c.lineJoin = 'round'; c.lineWidth = Math.max(4, size * 0.12); c.strokeStyle = 'rgba(3,10,30,0.9)'; c.strokeText(text, 0, 0);
     c.shadowColor = 'rgba(160,225,255,0.85)'; c.shadowBlur = size * 0.4; c.fillStyle = '#f2fbff'; c.fillText(text, 0, 0); c.shadowBlur = 0;

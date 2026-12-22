@@ -43,7 +43,7 @@ var PHASES = [
   {name:'САМЫЙ ТЁМНЫЙ ЧАС', at:0.5},
   {name:'ПРЕДРАССВЕТЬЕ', at:0.78}
 ];
-var MAX_MATERIAL = 6, LOG_HEAL = 7, BEST_KEY = 'jv_night_best';
+var MAX_MATERIAL = 6, LOG_HEAL = 7, FENCE_COST = 2, BEST_KEY = 'jv_night_best';
 
 /* ───────── АРТ ───────── */
 function heart(c, x, y, r, full){
@@ -227,7 +227,7 @@ function sprite(type, size){
 var Night = {
   id:'night', title:'Долгая ночь', noPromo:false, winTitle:'Рассвет!',
   rules:'<div class="sg-goal">Продержись <b>90 секунд</b> до рассвета</div>' +
-    '<div style="font-size:12px;line-height:1.6">Ледяные духи ползут к Йольскому костру. <b>Касанием</b> прогоняй их. <b>Поленья</b> сами подкидывают огня, как только их подберёшь, и копятся в запасе — коснись прохода, чтобы поставить из запаса секцию забора.<br><b>Подарочный</b>: одна ночь, победа даёт промокод.<br><b>Прохождение</b>: уровни 1-1…1-5, каждый быстрее и хитрее.</div>',
+    '<div style="font-size:12px;line-height:1.6">Ледяные духи ползут к Йольскому костру. <b>Касанием</b> прогоняй их. <b>Поленья</b> сами подкидывают огня, как только их подберёшь, и копятся в запасе (счётчик у паузы). Наверху — отдельная панель стройки: два полена — один кол частокола.<br><b>Подарочный</b>: одна ночь, победа даёт промокод.<br><b>Прохождение</b>: уровни 1-1…1-5, каждый быстрее и хитрее.</div>',
   mode:'gift', ready:false,
 
   startButtons:function(){
@@ -475,6 +475,26 @@ var Night = {
   },
 
   /* ── касания ── */
+  buildGeom:function(){
+    if(!this.cfg.fence) return null;
+    var S = this.S, lanes = this.cfg.lanes, n = lanes.length;
+    var bw = Math.min(64 * S, (this.w - 120 * S) / n), bh = 30 * S, gap = 8 * S;
+    var total = n * bw + (n - 1) * gap, x0 = this.w / 2 - total / 2, y = Math.min(150 * S, this.fh * 0.4);
+    var items = lanes.map(function(k, i){ return {k:k, x:x0 + i * (bw + gap) + bw / 2, y:y, w:bw, h:bh}; });
+    return {items:items, h:bh};
+  },
+  drawBuildBar:function(c, t){
+    var G = this.buildGeom(); if(!G) return; var S = this.S, icons = {L:'\u2190',R:'\u2192',TR:'\u2197',TL:'\u2196'};
+    for(var i = 0; i < G.items.length; i++){
+      var it = G.items[i], f = this.fences[it.k], ready = f.n < 3 && this.material >= FENCE_COST;
+      c.fillStyle = 'rgba(8,18,36,0.82)'; rrect(c, it.x - it.w / 2, it.y - it.h / 2, it.w, it.h, 9 * S); c.fill();
+      c.strokeStyle = f.n >= 3 ? 'rgba(170,230,255,0.6)' : (ready ? 'rgba(255,205,145,' + (0.65 + 0.3 * Math.sin(t * 7)) + ')' : 'rgba(150,200,230,0.3)');
+      c.lineWidth = ready ? 2 : 1; c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = Math.round(it.h * 0.42) + "px 'VT323', monospace";
+      c.fillStyle = f.n >= 3 ? '#bfe9ff' : '#e9d6b8'; c.fillText(icons[it.k] + ' ' + f.n + '/3', it.x, it.y);
+    }
+  },
   hudGeom:function(){
     var w = this.w, h = this.h, r = this.orbR, S = this.S;
     var cell = Math.min(50 * S, r * 1.3), gap = 14 * S;
@@ -494,12 +514,12 @@ var Night = {
       var lg = this.logs[i];
       if(dist(x, y, lg.x, lg.y) < 36 * S){ this.logs.splice(i, 1); this.pickLog(lg.x, lg.y); return; }
     }
-    // стройка: коснись прохода, чтобы поставить секцию забора из запаса
-    if(this.cfg.fence && this.material > 0){
-      for(var k in this.lanes){
-        if(this.cfg.lanes.indexOf(k) < 0) continue;
-        var L = this.lanes[k];
-        if(dist(x, y, L.fxp, L.fyp) < 44 * S){ this.buildFence(k); return; }
+    // стройка: отдельная панель сверху экрана, не на пути боя
+    var BG = this.buildGeom();
+    if(BG){
+      for(var bi = 0; bi < BG.items.length; bi++){
+        var bit = BG.items[bi];
+        if(Math.abs(x - bit.x) < bit.w / 2 && Math.abs(y - bit.y) < bit.h / 2){ this.buildFence(bit.k); return; }
       }
     }
     // удар по врагу
@@ -526,8 +546,9 @@ var Night = {
   buildFence:function(k){
     var f = this.fences[k];
     if(f.n >= 3){ this.addPop(this.lanes[k].fxp, this.lanes[k].fyp - 30 * this.S, 'готово', '#ffe0b0'); return; }
-    this.material--; f.n++; f.hp = Math.min(6, f.hp + 2);
-    A.burst(this.fx_, this.lanes[k].fxp, this.lanes[k].fyp, '190,140,90', 8, 100 * this.S); vibrate(12);
+    if(this.material < FENCE_COST) return;
+    this.material -= FENCE_COST; f.n++; f.hp = Math.min(6, f.hp + 2);
+    A.burst(this.fx_, this.lanes[k].fxp, this.lanes[k].fyp, '190,140,90', 10, 100 * this.S); vibrate(12);
   },
 
   /* ── подсказка ── */
@@ -537,7 +558,7 @@ var Night = {
       var M = MOBS[t], hp = ''; for(var i = 0; i < M.hp; i++) hp += '❤';
       return '<div style="display:flex;align-items:center;gap:8px;text-align:left"><img src="' + sprite(t, 46) + '" width="42" height="42" style="flex:none"><div style="font-size:11px;line-height:1.35"><b>' + M.name + '</b> <span style="color:#ff7a7a">' + hp + '</span><br>' + M.desc + '</div></div>';
     }).join('');
-    var html = '<div style="font-size:11.5px;line-height:1.5;margin-bottom:8px"><b>Цель:</b> продержаться до рассвета (часы справа внизу). Костёр слева — его здоровье из 100; если дойдёт до нуля, ночь проиграна.<br><b>Касание</b> по врагу — удар, сердечки над головой показывают, сколько ударов осталось.<br><b>Поленья</b> появляются на снегу: коснись — костёр сразу подлечится, а полено уйдёт в запас (счётчик у паузы). Коснись прохода, пока есть запас, чтобы поставить секцию забора (до трёх).</div>' +
+    var html = '<div style="font-size:11.5px;line-height:1.5;margin-bottom:8px"><b>Цель:</b> продержаться до рассвета (часы справа внизу). Костёр слева — его здоровье из 100; если дойдёт до нуля, ночь проиграна.<br><b>Касание</b> по врагу — удар, сердечки над головой показывают, сколько ударов осталось.<br><b>Поленья</b> появляются на снегу: коснись — костёр сразу подлечится, а полено уйдёт в запас (счётчик у паузы). Панель стройки — отдельно, сверху экрана: два полена из запаса ставят один кол частокола (до трёх за проход).</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;max-height:34vh;overflow:auto">' + rows + '</div>';
     A.stopLoop();
     A.showOv('Как играть', html, fromStart ? [{label:'Назад', fn:function(){ A.showOv(self.title, self.rules, self.startButtons()); }}]
@@ -594,10 +615,6 @@ var Night = {
     for(i = 0; i < this.enemies.length; i++){ var en = this.enemies[i]; list.push({y:this.posY(en), kind:'mob', e:en}); }
     list.push({y:fy + 30 * S, kind:'fire'});
     list.sort(function(a, b){ return a.y - b.y; });
-    // слоты забора (подсказка, когда в запасе есть полено)
-    if(this.cfg.fence && this.material > 0){
-      for(k in this.lanes){ if(this.cfg.lanes.indexOf(k) < 0) continue; var Ls = this.lanes[k]; c.strokeStyle = 'rgba(255,220,170,' + (0.5 + 0.3 * Math.sin(t * 6)) + ')'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(Ls.fxp, Ls.fyp, 30 * S, 0, TAU); c.stroke(); c.setLineDash([]); }
-    }
     for(i = 0; i < list.length; i++){
       var it = list[i];
       if(it.kind === 'fire') artFire(c, fx, fy, 84 * S, e100, t);
@@ -605,6 +622,7 @@ var Night = {
       else this.drawMob(c, it.e);
     }
     this.drawForeground(c, fh);
+    this.drawBuildBar(c, t);
     // поленья на снегу
     for(i = 0; i < this.logs.length; i++){
       var lg = this.logs[i], blink = lg.life < 1.6 ? (Math.sin(t * 20) > 0 ? 1 : 0.35) : 1;
@@ -649,15 +667,24 @@ var Night = {
     mound(-1); mound(1);
   },
   drawFence:function(c, k){
+    // частокол: каждая секция — 2-3 заострённых кола, связанных верёвкой, поперёк прохода
     var L = this.lanes[k], f = this.fences[k], S = this.S, n = f.n;
     c.save(); c.translate(L.fxp, L.fyp); c.rotate(L.ang);
-    var seg = 26 * S, th = 14 * S, y0 = -(n * seg) / 2;
+    var seg = 24 * S, stW = 7.5 * S, stH = 30 * S, y0 = -(n * seg) / 2 + seg / 2;
     for(var i = 0; i < n; i++){
-      var g = c.createLinearGradient(-th / 2, 0, th / 2, 0); g.addColorStop(0, '#a77846'); g.addColorStop(1, '#5a3919');
-      c.fillStyle = g; rrect(c, -th / 2, y0 + i * seg + 1, th, seg - 2, th * 0.35); c.fill();
-      c.strokeStyle = 'rgba(30,15,5,0.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-th * 0.15, y0 + i * seg + 4); c.lineTo(-th * 0.15, y0 + (i + 1) * seg - 4); c.stroke();
+      var cy = y0 + i * seg;
+      c.save(); c.translate(0, cy);
+      c.fillStyle = 'rgba(0,0,0,0.3)'; ell(c, 0, stH * 0.46, stW * 1.7, stW * 0.6); c.fill();
+      c.strokeStyle = 'rgba(60,38,18,0.85)'; c.lineWidth = Math.max(1, 1.4 * S); c.beginPath(); c.moveTo(-stW * 1.5, -2 * S); c.lineTo(stW * 1.5, -2 * S); c.stroke();
+      [-1, 0, 1].forEach(function(o){
+        var x = o * stW * 0.95, h = stH * (o === 0 ? 1.12 : 0.96);
+        var g = c.createLinearGradient(x - stW / 2, 0, x + stW / 2, 0); g.addColorStop(0, '#caa072'); g.addColorStop(1, '#5a3919');
+        c.fillStyle = g; c.beginPath();
+        c.moveTo(x - stW / 2, h / 2); c.lineTo(x - stW / 2, -h / 2 + stW * 0.55); c.lineTo(x, -h / 2); c.lineTo(x + stW / 2, -h / 2 + stW * 0.55); c.lineTo(x + stW / 2, h / 2);
+        c.closePath(); c.fill(); c.strokeStyle = 'rgba(35,18,5,0.55)'; c.lineWidth = Math.max(0.7, 0.8 * S); c.stroke();
+      });
+      c.restore();
     }
-    c.fillStyle = '#f3fbff'; ell(c, 0, y0 - 1, th * 0.62, 3 * S); c.fill();
     c.restore();
   },
   drawMob:function(c, e){

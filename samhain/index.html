@@ -198,16 +198,5 @@ html.in-tg #sg-game.sg-immersive #sg-ov{padding-top:calc(10px + var(--tg-safe-ar
 <script src="../assets/js/navback.js?v=1"></script>
 <script src="../assets/js/samhain-theme.js?v=11" charset="utf-8"></script>
 <script src="../assets/js/yol-theme.js?v=3" charset="utf-8"></script>
-<script>
-/* Сезонный хаб: в Йоль показываем «Долгую ночь», игры Самайна убираем; вне Йоля наоборот */
-(function(){
-  var yule = document.documentElement.classList.contains('yl-season');
-  [].forEach.call(document.querySelectorAll('.sg-tile'), function(t){
-    var night = t.getAttribute('data-game') === 'night';
-    t.style.display = (night ? !yule : yule) ? 'none' : '';
-  });
-  try{ window.dispatchEvent(new Event('resize')); }catch(e){}
-})();
-</script>
 </body>
 </html>

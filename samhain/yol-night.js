@@ -9,7 +9,7 @@ window.SG_EXTRA.push(function(A){
 
 var rand = A.rand, lerp = A.lerp, clamp01 = A.clamp01, rrect = A.rrect, ell = A.ell, glow = A.glow, vibrate = A.vibrate;
 var lsGet = A.lsGet, lsSet = A.lsSet, DPR = A.DPR, gameEl = A.gameEl, ctx = A.ctx, sizeCanvas = A.sizeCanvas, stage = A.stage, hint = A.hint;
-var TAU = Math.PI * 2, LV = 90;
+var TAU = Math.PI * 2, DEFAULT_LV = 90;
 function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
 function sm(t){ t = clamp01(t); return t * t * (3 - 2 * t); }
 function dist(ax, ay, bx, by){ var dx = ax - bx, dy = ay - by; return Math.sqrt(dx * dx + dy * dy); }
@@ -30,13 +30,13 @@ var MOBS = {
 
 /* ───────── УРОВНИ (мир 1) ───────── */
 var WORLD1 = [
-  {id:'1-1', lanes:['L','R'],            fence:true, mobs:{spirit:3, elf:2},                                   speed:[1.00,1.16], logs:1, dens:1.0},
-  {id:'1-2', lanes:['L','R'],            fence:true, mobs:{spirit:3, elf:2, big:1.4, beetle:1},                 speed:[1.14,1.32], logs:1, dens:1.1},
-  {id:'1-3', lanes:['L','R','TR'],       fence:true, mobs:{spirit:3, elf:2, big:1.4, beetle:1, pup:1.4},       speed:[1.24,1.42], logs:2, dens:1.15},
-  {id:'1-4', lanes:['L','R','TR'],       fence:true, mobs:{spirit:2, elf:2, big:1.3, beetle:1, pup:1.4, monkey:1.4}, speed:[1.34,1.56], logs:2, dens:1.2},
-  {id:'1-5', lanes:['L','R','TR','TL'],  fence:true, mobs:{spirit:2, elf:2, big:1.3, beetle:1, pup:1.3, monkey:1}, speed:[1.44,1.7], logs:2, dens:1.25, boss:'yeti'}
+  {id:'1-1', lanes:['L','R'],            fence:true, mobs:{spirit:3, elf:2},                                   speed:[1.00,1.16], logs:1, dens:1.0,  dur:70,  stoneDrop:0},
+  {id:'1-2', lanes:['L','R'],            fence:true, mobs:{spirit:3, elf:2, big:1.4, beetle:1},                 speed:[1.14,1.32], logs:1, dens:1.1,  dur:85,  stoneDrop:1},
+  {id:'1-3', lanes:['L','R','TR'],       fence:true, mobs:{spirit:3, elf:2, big:1.4, beetle:1, pup:1.4},       speed:[1.24,1.42], logs:2, dens:1.15, dur:100, stoneDrop:2},
+  {id:'1-4', lanes:['L','R','TR'],       fence:true, mobs:{spirit:2, elf:2, big:1.3, beetle:1, pup:1.4, monkey:1.4}, speed:[1.34,1.56], logs:2, dens:1.2, dur:115, stoneDrop:2},
+  {id:'1-5', lanes:['L','R','TR','TL'],  fence:true, mobs:{spirit:2, elf:2, big:1.3, beetle:1, pup:1.3, monkey:1}, speed:[1.44,1.7], logs:2, dens:1.25, dur:130, stoneDrop:1, boss:'yeti'}
 ];
-var GIFT = {id:'🎁', lanes:['L','R','TR'], fence:true, mobs:{spirit:3, elf:2, big:1.3, beetle:0.8, pup:1.2}, speed:[1.0,1.5], logs:1, dens:1.1, boss:'snow', gift:true};
+var GIFT = {id:'🎁', lanes:['L','R','TR'], fence:true, mobs:{spirit:3, elf:2, big:1.3, beetle:0.8, pup:1.2}, speed:[1.0,1.5], logs:1, dens:1.1, dur:90, stoneDrop:1, boss:'snow', gift:true};
 var PHASES = [
   {name:'СУМЕРКИ', at:0},
   {name:'ПОЛНОЧЬ', at:0.22},
@@ -44,6 +44,10 @@ var PHASES = [
   {name:'ПРЕДРАССВЕТЬЕ', at:0.78}
 ];
 var MAX_MATERIAL = 6, LOG_HEAL = 7, FENCE_COST = 2, BEST_KEY = 'jv_night_best';
+var MAX_IRON = 6, MAX_STONE = 4, IRON_COST = 2, STONE_COST = 2;
+var IRON_DROP = 0.16, STONE_DROP_CHANCE = 0.04;   // осколки с домовых/больших эльфов; редкий камень с большого эльфа
+var TIER_HITS = {wood:2, iron:4, stone:7};         // «прочность» яруса в суммарных очках урона до слома
+var TIER_LABEL = {wood:'дерево', iron:'железо', stone:'камень'};
 
 /* ───────── АРТ ───────── */
 function heart(c, x, y, r, full){
@@ -313,7 +317,7 @@ var Night = {
   nextLevel:function(){ this.levelIdx++; this.initLevel(); },
 
   /* ── ход игры ── */
-  speedK:function(){ var p = clamp01(this.time / LV); return lerp(this.cfg.speed[0], this.cfg.speed[1], p); },
+  speedK:function(){ var p = clamp01(this.time / this.lv); return lerp(this.cfg.speed[0], this.cfg.speed[1], p); },
   banner:function(text, sub, dur){ this.banners.push({s:text, sub:sub || '', life:dur || 2.4, max:dur || 2.4}); },
   addPop:function(x, y, s, col){ this.pops.push({x:x, y:y, s:s, c:col || '#fff', life:0.9}); },
   update:function(dt){
@@ -348,7 +352,7 @@ var Night = {
     // ── игра идёт ──
     this.time += dt;
     for(i = this.splats.length - 1; i >= 0; i--){ this.splats[i].life -= dt; if(this.splats[i].life <= 0) this.splats.splice(i, 1); }
-    var prog = this.time / LV, ph = 0;
+    var prog = this.time / this.lv, ph = 0;
     for(i = 0; i < PHASES.length; i++) if(prog >= PHASES[i].at) ph = i;
     if(ph !== this.phase){ this.phase = ph; this.banner(PHASES[ph].name, this.cfg.id === '🎁' ? '' : 'уровень ' + this.cfg.id, 2.6); if(ph > 0) this.waveBurst(ph); }
     var sk = this.speedK(), S = this.S, cfg = this.cfg;
@@ -424,7 +428,7 @@ var Night = {
     // восстановление костра
     if(!attacking) this.energy = Math.min(100, this.energy + dt * (this.regenDebuff > 0 ? 0.15 : 0.7));
     // рассвет
-    if(this.time >= LV){ this.state = 'clear'; this.introT = 0; this.cleared = false; this.banner(this.mode === 'story' ? 'УРОВЕНЬ ' + this.cfg.id + ' ПРОЙДЕН' : 'РАССВЕТ!', '', 2.6); vibrate([40, 30, 40]); }
+    if(this.time >= this.lv){ this.state = 'clear'; this.introT = 0; this.cleared = false; this.banner(this.mode === 'story' ? 'УРОВЕНЬ ' + this.cfg.id + ' ПРОЙДЕН' : 'РАССВЕТ!', '', 2.6); vibrate([40, 30, 40]); }
   },
 
   /* ── враги ── */
@@ -435,7 +439,7 @@ var Night = {
     this.enemies.push({type:type, lane:lane, p:0, hp:M.hp, max:M.hp, state:'walk', age:0, flash:0, atk:0, swing:0, regenT:2.6, off:rand(-10, 10) * this.S, sp:rand(0.92, 1.08)});
   },
   spawnOne:function(){
-    var cfg = this.cfg, prog = this.time / LV, lanes = cfg.lanes;
+    var cfg = this.cfg, prog = this.time / this.lv, lanes = cfg.lanes;
     var avail = lanes.slice();
     if(cfg.gift && prog < 0.3) avail = avail.filter(function(l){ return l === 'L' || l === 'R'; });
     // уже к концу этой ночи даём предвкусить новую сторону, даже если по уровню её ещё нет
@@ -571,7 +575,7 @@ var Night = {
     if(!w) return;
     if(!this.ready) this.reset();
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
-    var prog = this.state === 'clear' ? 1 : clamp01(this.time / LV), dawn = sm((prog - 0.62) / 0.38), fh = this.fh, fx = this.fx, fy = this.fy;
+    var prog = this.state === 'clear' ? 1 : clamp01(this.time / this.lv), dawn = sm((prog - 0.62) / 0.38), fh = this.fh, fx = this.fx, fy = this.fy;
     c.save();
     if(this.shake > 0){ var m = this.shake * 18 * S; c.translate(rand(-m, m), rand(-m, m)); }
     // небо
@@ -715,8 +719,8 @@ var Night = {
     // шар костра (слева)
     this.orb(c, G.fireX, G.orbY, r, clamp01(this.energy / 100), 'rgba(255,110,50,0.96)', 'rgba(255,200,120,0.92)', Math.round(this.energy) + '', 'КОСТЁР', t, this.energy < 30);
     // шар часов (справа): время до рассвета
-    var left = Math.max(0, LV - this.time), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
-    this.orb(c, G.timeX, G.orbY, r, clamp01(left / LV), 'rgba(70,120,210,0.96)', 'rgba(150,215,245,0.9)', mm + ':' + (ss < 10 ? '0' : '') + ss, 'РАССВЕТ', t, false);
+    var left = Math.max(0, this.lv - this.time), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
+    this.orb(c, G.timeX, G.orbY, r, clamp01(left / this.lv), 'rgba(70,120,210,0.96)', 'rgba(150,215,245,0.9)', mm + ':' + (ss < 10 ? '0' : '') + ss, 'РАССВЕТ', t, false);
     // запас поленьев для стройки
     var matOn = this.cfg.fence && this.material > 0;
     c.fillStyle = 'rgba(10,22,44,0.9)'; rrect(c, G.matX - G.cell / 2, G.cy - G.cell / 2, G.cell, G.cell, 10 * S); c.fill();

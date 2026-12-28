@@ -237,16 +237,16 @@ var Night = {
   startButtons:function(){
     var self = this;
     return [
-      {label:'🎁 Подарочный · 90 с', fn:function(){ self.mode = 'gift'; A.startGame(); }},
-      {label:'⚔ Прохождение', fn:function(){ self.mode = 'story'; A.startGame(); }},
+      {label:'🎁 Подарочный · 90 с', fn:function(){ self.mode = 'gift'; self.ready = false; A.startGame(); }},
+      {label:'⚔ Прохождение', fn:function(){ self.mode = 'story'; self.ready = false; A.startGame(); }},
       {label:'? Как играть', ghost:true, fn:function(){ self.showHelp(true); }},
       {label:'К играм', ghost:true, fn:A.closeGame}
     ];
   },
   endButtons:function(win){
     var self = this;
-    if(this.mode === 'story' && win) return [{label:'В главное меню', fn:A.closeGame}, {label:'↻ С начала', ghost:true, fn:function(){ self.mode = 'story'; A.startGame(); }}];
-    return [{label:'↻ Ещё раз', fn:A.startGame}, {label:'В главное меню', ghost:true, fn:A.closeGame}];
+    if(this.mode === 'story' && win) return [{label:'В главное меню', fn:A.closeGame}, {label:'↻ С начала', ghost:true, fn:function(){ self.mode = 'story'; self.ready = false; A.startGame(); }}];
+    return [{label:'↻ Ещё раз', fn:function(){ self.ready = false; A.startGame(); }}, {label:'В главное меню', ghost:true, fn:A.closeGame}];
   },
   winText:function(){
     var b = this.best(), rec = this.points > b; if(rec) lsSet(BEST_KEY, String(this.points));
@@ -301,14 +301,18 @@ var Night = {
   reset:function(){
     this.ready = true; this.t = 0; this.time = 0; this.tAnim = 0;
     this.points = 0; this.noPromo = (this.mode === 'story');
-    this.levelIdx = 0; this.material = 0;
+    // в режиме «Прохождение» это один набег через все ночи: запас и готовая защита копятся и переходят с уровня на уровень
+    this.levelIdx = 0; this.material = 0; this.iron = 0; this.stone = 0; this.tile = 0; this.fences = {};
     this.initLevel();
   },
   initLevel:function(){
     this.cfg = this.mode === 'gift' ? GIFT : WORLD1[this.levelIdx];
+    this.lv = this.cfg.dur || DEFAULT_LV;
     this.time = 0; this.phase = -1; this.energy = 100; this.regenDebuff = 0;
-    this.enemies = []; this.logs = []; this.fx_ = []; this.pops = []; this.splats = [];
-    this.fences = {}; for(var k in this.lanes) this.fences[k] = {n:0, hp:0};
+    this.enemies = []; this.logs = []; this.drops = []; this.fx_ = []; this.pops = []; this.splats = [];
+    if(!this.fences) this.fences = {};
+    for(var k in this.lanes) if(!this.fences[k]) this.fences[k] = {segs:[]};
+    this.stoneThisNight = 0;
     this.spawnT = 1.4; this.logT = 3.2; this.lastLane = ''; this.shake = 0; this.flash = 0; this.bossDone = false; this.stormT = 0;
     this.banners = []; this.state = 'intro'; this.introT = 0; this.cleared = false;
     this.intro = this.mode === 'story' ? [{s:'УРОВЕНЬ ' + this.cfg.id, d:1.5}, {s:'ПРИГОТОВИЛИСЬ', d:1.1}, {s:'ПОЕХАЛИ!', d:0.9}] : [{s:'ПРИГОТОВИЛИСЬ', d:1.3}, {s:'ПОЕХАЛИ!', d:0.9}];
@@ -354,7 +358,13 @@ var Night = {
     for(i = this.splats.length - 1; i >= 0; i--){ this.splats[i].life -= dt; if(this.splats[i].life <= 0) this.splats.splice(i, 1); }
     var prog = this.time / this.lv, ph = 0;
     for(i = 0; i < PHASES.length; i++) if(prog >= PHASES[i].at) ph = i;
-    if(ph !== this.phase){ this.phase = ph; this.banner(PHASES[ph].name, this.cfg.id === '🎁' ? '' : 'уровень ' + this.cfg.id, 2.6); if(ph > 0) this.waveBurst(ph); }
+    if(ph !== this.phase){
+      this.phase = ph; this.banner(PHASES[ph].name, this.cfg.id === '🎁' ? '' : 'уровень ' + this.cfg.id, 2.6); if(ph > 0) this.waveBurst(ph);
+      if(ph === 1 && this.cfg.id !== '1-1' && this.stoneThisNight < 2){
+        this.stoneThisNight++; this.stone = Math.min(MAX_STONE, this.stone + 1);
+        this.addPop(this.fx, this.fy - 80 * this.S, '+ рунный камень', '#bfe9ff'); vibrate([20, 20, 20]);
+      }
+    }
     var sk = this.speedK(), S = this.S, cfg = this.cfg;
 
     // спавн врагов
@@ -373,6 +383,7 @@ var Night = {
       this.logT = rand(5.5, 8) / (cfg.logs === 2 ? 1.2 : 1);
     }
     for(i = this.logs.length - 1; i >= 0; i--){ this.logs[i].life -= dt; if(this.logs[i].life <= 0) this.logs.splice(i, 1); }
+    for(i = this.drops.length - 1; i >= 0; i--){ this.drops[i].life -= dt; if(this.drops[i].life <= 0) this.drops.splice(i, 1); }
 
     // метель (руна Хагаз)
     if(this.stormT > 0){ this.stormT -= dt; if(this.stormT <= 0) this.regenDebuff = 12; }
@@ -386,7 +397,7 @@ var Night = {
       var spd = M.spd * S * sk * e.sp;
       if(e.state === 'walk'){
         var stopP = 1, fence = this.fences[e.lane];
-        if(M.pass === 'stop' && fence.n > 0) stopP = L.fp - (M.boss ? 0.045 : 0.03);
+        if(M.pass === 'stop' && fence.segs.length > 0) stopP = L.fp - (M.boss ? 0.045 : 0.03);
         if(e.type === 'monkey') stopP = Math.min(stopP, 0.64);
         var np = e.p + spd * dt / L.len;
         if(np >= stopP){
@@ -396,7 +407,7 @@ var Night = {
         } else e.p = np;
       } else if(e.state === 'attack' || e.state === 'fence' || e.state === 'throw'){
         var fnc = this.fences[e.lane];
-        if(e.state === 'fence' && fnc.n <= 0){ e.state = 'walk'; continue; }
+        if(e.state === 'fence' && fnc.segs.length <= 0){ e.state = 'walk'; continue; }
         e.atk -= dt;
         if(e.state === 'attack') attacking++;
         if(e.atk <= 0){
@@ -406,9 +417,10 @@ var Night = {
             e.atk = M.boss ? 1.4 : 1.1; e.swing = 1;
             if(this.energy <= 0){ this.energy = 0; return A.endGame(false); }
           } else if(e.state === 'fence'){
-            fnc.hp -= (e.type === 'yeti' ? 99 : 1); e.atk = 0.9; e.swing = 1; this.shake = 0.1;
-            A.burst(this.fx_, L.fxp, L.fyp, '150,95,50', 5, 90 * S);
-            if(fnc.hp <= 0){ fnc.hp = 0; fnc.n = 0; this.addPop(L.fxp, L.fyp - 30 * S, 'забор сломан', '#ffd0a0'); } else fnc.n = Math.ceil(fnc.hp / 2);
+            var seg0 = fnc.segs[0], segDmg = e.type === 'yeti' ? 99 : (M.boss ? 3 : 1);
+            seg0.hp -= segDmg; e.atk = 0.9; e.swing = 1; this.shake = 0.1;
+            A.burst(this.fx_, L.fxp, L.fyp, seg0.tier === 'stone' ? '200,210,220' : (seg0.tier === 'iron' ? '180,200,220' : '150,95,50'), 5, 90 * S);
+            if(seg0.hp <= 0){ this.addPop(L.fxp, L.fyp - 30 * S, (seg0.tier === 'stone' ? 'камень разбит' : seg0.tier === 'iron' ? 'железо смято' : 'частокол сломан'), '#ffd0a0'); fnc.segs.shift(); }
           } else if(e.state === 'throw'){
             e.atk = 3.2; e.swing = 1; this.throwSnow(e);
           }
@@ -476,6 +488,15 @@ var Night = {
     if(i >= 0) this.enemies.splice(i, 1);
     this.points += M.pts; A.burst(this.fx_, x, y, e.type === 'snow' || e.type === 'yeti' ? '240,250,255' : '170,230,255', M.boss ? 26 : 10, (M.boss ? 190 : 130) * this.S);
     this.addPop(x, y - 20 * this.S, '+' + M.pts, '#bff'); vibrate(M.boss ? [30, 20, 30] : 8);
+    // дроп на стройку
+    if(M.boss && this.cfg.fence){
+      if(this.cfg.id === '1-5'){ this.tile = (this.tile || 0) + 1; this.drops.push({x:x, y:y, life:7, kind:'tile'}); }
+      else if(this.stoneThisNight < 2){ this.stoneThisNight++; this.drops.push({x:x, y:y, life:7, kind:'stone'}); }
+    } else if((e.type === 'elf' || e.type === 'big') && Math.random() < IRON_DROP){
+      this.drops.push({x:x, y:y, life:6, kind:'iron'});
+    } else if(e.type === 'big' && this.stoneThisNight < 2 && Math.random() < STONE_DROP_CHANCE){
+      this.stoneThisNight++; this.drops.push({x:x, y:y, life:6, kind:'stone'});
+    }
   },
 
   /* ── касания ── */
@@ -489,25 +510,29 @@ var Night = {
   },
   drawBuildBar:function(c, t){
     var G = this.buildGeom(); if(!G) return; var S = this.S, icons = {L:'\u2190',R:'\u2192',TR:'\u2197',TL:'\u2196'};
+    var ACT_LABEL = {build:'ПОСТРОИТЬ', iron:'ОКОВАТЬ', stone:'В КАМЕНЬ', max:'МАКС'};
+    var ACT_ICON = {build:'Л', iron:'Ж', stone:'\u25c6', max:'\u2713'};
     for(var i = 0; i < G.items.length; i++){
-      var it = G.items[i], f = this.fences[it.k], ready = f.n < 3 && this.material >= FENCE_COST;
+      var it = G.items[i], act = this.nextAction(it.k), ready = act.type !== 'max' && act.have >= act.cost;
       c.fillStyle = 'rgba(8,18,36,0.82)'; rrect(c, it.x - it.w / 2, it.y - it.h / 2, it.w, it.h, 9 * S); c.fill();
-      c.strokeStyle = f.n >= 3 ? 'rgba(170,230,255,0.6)' : (ready ? 'rgba(255,205,145,' + (0.65 + 0.3 * Math.sin(t * 7)) + ')' : 'rgba(150,200,230,0.3)');
+      c.strokeStyle = act.type === 'max' ? 'rgba(170,230,255,0.6)' : (ready ? 'rgba(255,205,145,' + (0.65 + 0.3 * Math.sin(t * 7)) + ')' : 'rgba(150,200,230,0.3)');
       c.lineWidth = ready ? 2 : 1; c.stroke();
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = Math.round(it.h * 0.42) + "px 'VT323', monospace";
-      c.fillStyle = f.n >= 3 ? '#bfe9ff' : '#e9d6b8'; c.fillText(icons[it.k] + ' ' + f.n + '/3', it.x, it.y);
+      c.font = Math.round(it.h * 0.38) + "px 'VT323', monospace"; c.fillStyle = 'rgba(210,230,245,0.75)'; c.fillText(icons[it.k], it.x, it.y - it.h * 0.22);
+      c.font = Math.round(it.h * 0.34) + "px 'VT323', monospace";
+      c.fillStyle = act.type === 'max' ? '#bfe9ff' : (ready ? '#ffd9a0' : '#9fb8c8');
+      c.fillText(act.type === 'max' ? 'МАКС' : (ACT_ICON[act.type] + ' ' + act.have + '/' + act.cost), it.x, it.y + it.h * 0.24);
     }
   },
   hudGeom:function(){
     var w = this.w, h = this.h, r = this.orbR, S = this.S;
-    var cell = Math.min(50 * S, r * 1.3), gap = 14 * S;
-    var cy = h - cell / 2 - 10 * S, total = cell * 2 + gap, x0 = w / 2 - total / 2;
-    return {r:r, cell:cell, gap:gap, cy:cy, x0:x0, matX:x0 + cell / 2, orbY:h - r - 8 * S, fireX:r + 8 * S, timeX:w - r - 8 * S, pauseX:x0 + cell + gap + cell / 2, help:{x:w - 26 * S, y:26 * S, r:17 * S}};
+    var pillW = Math.min(158 * S, w * 0.4), pillH = 32 * S, pauseD = Math.min(46 * S, r * 1.15), gap = 10 * S;
+    var totalW = pillW + gap + pauseD, x0 = w / 2 - totalW / 2, cy = h - Math.max(pillH, pauseD) / 2 - 10 * S;
+    return {r:r, pillX:x0 + pillW / 2, pillW:pillW, pillH:pillH, cy:cy, orbY:h - r - 8 * S, fireX:r + 8 * S, timeX:w - r - 8 * S, pauseX:x0 + pillW + gap + pauseD / 2, pauseD:pauseD, help:{x:w - 26 * S, y:26 * S, r:17 * S}};
   },
   tap:function(x, y){
     var G = this.hudGeom(), S = this.S, i, e;
-    if(dist(x, y, G.pauseX, G.cy) < G.cell * 0.65){ A.pauseGame(); return; }
+    if(dist(x, y, G.pauseX, G.cy) < G.pauseD / 2 + 4 * S){ A.pauseGame(); return; }
     if(dist(x, y, G.help.x, G.help.y) < G.help.r + 8){ this.showHelp(false); return; }
     if(this.state !== 'play') return;
     if(y > this.fh) return;
@@ -517,6 +542,17 @@ var Night = {
     for(i = this.logs.length - 1; i >= 0; i--){
       var lg = this.logs[i];
       if(dist(x, y, lg.x, lg.y) < 36 * S){ this.logs.splice(i, 1); this.pickLog(lg.x, lg.y); return; }
+    }
+    // подобрать дроп (железо / рунный камень / черепица)
+    for(i = this.drops.length - 1; i >= 0; i--){
+      var dr = this.drops[i];
+      if(dist(x, y, dr.x, dr.y) < 36 * S){
+        this.drops.splice(i, 1);
+        if(dr.kind === 'iron'){ this.iron = Math.min(MAX_IRON, this.iron + 1); this.addPop(dr.x, dr.y - 18 * S, '+ осколок', '#cfe3f2'); }
+        else if(dr.kind === 'stone'){ this.stone = Math.min(MAX_STONE, this.stone + 1); this.addPop(dr.x, dr.y - 18 * S, '+ рунный камень', '#bfe9ff'); }
+        else { this.tile = (this.tile || 0) + 1; this.addPop(dr.x, dr.y - 18 * S, '+ черепица', '#ffe9c6'); }
+        vibrate(10); A.burst(this.fx_, dr.x, dr.y, '210,230,245', 8, 110 * S); return;
+      }
     }
     // стройка: отдельная панель сверху экрана, не на пути боя
     var BG = this.buildGeom();
@@ -547,12 +583,23 @@ var Night = {
     this.addPop(x, y - 18 * this.S, heal > 0 ? '+' + heal : 'запас +1', '#ffb870'); vibrate(8);
     A.burst(this.fx_, x, y, '255,180,110', 8, 110 * this.S);
   },
+  nextAction:function(k){
+    var segs = this.fences[k].segs;
+    if(segs.length < 3) return {type:'build', cost:FENCE_COST, have:this.material};
+    for(var i = 0; i < segs.length; i++){
+      if(segs[i].tier === 'wood') return {type:'iron', cost:IRON_COST, have:this.iron, idx:i};
+      if(segs[i].tier === 'iron') return {type:'stone', cost:STONE_COST, have:this.stone, idx:i};
+    }
+    return {type:'max'};
+  },
   buildFence:function(k){
-    var f = this.fences[k];
-    if(f.n >= 3){ this.addPop(this.lanes[k].fxp, this.lanes[k].fyp - 30 * this.S, 'готово', '#ffe0b0'); return; }
-    if(this.material < FENCE_COST) return;
-    this.material -= FENCE_COST; f.n++; f.hp = Math.min(6, f.hp + 2);
-    A.burst(this.fx_, this.lanes[k].fxp, this.lanes[k].fyp, '190,140,90', 10, 100 * this.S); vibrate(12);
+    var act = this.nextAction(k), L = this.lanes[k];
+    if(act.type === 'max'){ this.addPop(L.fxp, L.fyp - 30 * this.S, 'максимум', '#bfe9ff'); return; }
+    if(act.have < act.cost) return;
+    if(act.type === 'build'){ this.material -= FENCE_COST; this.fences[k].segs.push({tier:'wood', hp:TIER_HITS.wood, max:TIER_HITS.wood}); }
+    else if(act.type === 'iron'){ this.iron -= IRON_COST; var s1 = this.fences[k].segs[act.idx]; s1.tier = 'iron'; s1.hp = TIER_HITS.iron; s1.max = TIER_HITS.iron; }
+    else { this.stone -= STONE_COST; var s2 = this.fences[k].segs[act.idx]; s2.tier = 'stone'; s2.hp = TIER_HITS.stone; s2.max = TIER_HITS.stone; }
+    A.burst(this.fx_, L.fxp, L.fyp, act.type === 'stone' ? '200,210,220' : (act.type === 'iron' ? '180,200,220' : '190,140,90'), 10, 100 * this.S); vibrate(12);
   },
 
   /* ── подсказка ── */
@@ -615,7 +662,7 @@ var Night = {
 
     // заборы и предметы по глубине
     var list = [], k;
-    for(k in this.fences){ if(this.fences[k].n > 0 && this.cfg.lanes.indexOf(k) >= 0) list.push({y:this.lanes[k].fyp, kind:'fence', k:k}); }
+    for(k in this.fences){ if(this.fences[k].segs.length > 0 && this.cfg.lanes.indexOf(k) >= 0) list.push({y:this.lanes[k].fyp, kind:'fence', k:k}); }
     for(i = 0; i < this.enemies.length; i++){ var en = this.enemies[i]; list.push({y:this.posY(en), kind:'mob', e:en}); }
     list.push({y:fy + 30 * S, kind:'fire'});
     list.sort(function(a, b){ return a.y - b.y; });
@@ -631,6 +678,29 @@ var Night = {
     for(i = 0; i < this.logs.length; i++){
       var lg = this.logs[i], blink = lg.life < 1.6 ? (Math.sin(t * 20) > 0 ? 1 : 0.35) : 1;
       c.globalAlpha = blink; glow(c, lg.x, lg.y, 30 * S, '255,190,120', 0.35 + 0.1 * Math.sin(t * 4 + i)); artLog(c, lg.x - 20 * S, lg.y - 8 * S, 40 * S, 16 * S); c.globalAlpha = 1;
+    }
+    // редкие дропы: осколок железа / рунный камень / черепица
+    for(i = 0; i < this.drops.length; i++){
+      var dr = this.drops[i], dcol = dr.kind === 'iron' ? '200,220,235' : (dr.kind === 'stone' ? '190,225,245' : '255,210,160');
+      var dblink = dr.life < 1.8 ? (Math.sin(t * 20) > 0 ? 1 : 0.35) : 1;
+      c.globalAlpha = dblink; glow(c, dr.x, dr.y, 26 * S, dcol, 0.45 + 0.15 * Math.sin(t * 5 + i));
+      if(dr.kind === 'iron'){
+        c.save(); c.translate(dr.x, dr.y); c.rotate(0.5);
+        var g1 = c.createLinearGradient(-9 * S, 0, 9 * S, 0); g1.addColorStop(0, '#f0f6fa'); g1.addColorStop(1, '#8a97a0');
+        c.fillStyle = g1; c.beginPath(); c.moveTo(-9 * S, 0); c.lineTo(-2 * S, -10 * S); c.lineTo(9 * S, 0); c.lineTo(2 * S, 10 * S); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-5 * S, -1 * S); c.lineTo(5 * S, 1 * S); c.stroke(); c.restore();
+      } else if(dr.kind === 'stone'){
+        c.save(); c.translate(dr.x, dr.y);
+        var g2 = c.createRadialGradient(-3 * S, -4 * S, 1, 0, 0, 13 * S); g2.addColorStop(0, '#eaf8ff'); g2.addColorStop(1, '#6f94ab');
+        c.fillStyle = g2; c.beginPath(); for(var a = 0; a < 6; a++){ var ang = a / 6 * TAU, rr = 10 * S * (a % 2 ? 0.8 : 1); (a ? c.lineTo : c.moveTo).call(c, Math.cos(ang) * rr, Math.sin(ang) * rr); } c.closePath(); c.fill();
+        c.fillStyle = 'rgba(190,240,255,0.9)'; c.font = Math.round(11 * S) + "px 'VT323', monospace"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('\\u16a0', 0, 0); c.restore();
+      } else {
+        c.save(); c.translate(dr.x, dr.y);
+        var g3 = c.createLinearGradient(0, -8 * S, 0, 8 * S); g3.addColorStop(0, '#ffb36a'); g3.addColorStop(1, '#a85a2a');
+        c.fillStyle = g3; rrect(c, -12 * S, -7 * S, 24 * S, 14 * S, 3 * S); c.fill();
+        c.strokeStyle = 'rgba(80,35,10,0.6)'; c.lineWidth = 1; for(var ti = -1; ti <= 1; ti++){ c.beginPath(); c.moveTo(ti * 7 * S, -7 * S); c.lineTo(ti * 7 * S, 7 * S); c.stroke(); } c.restore();
+      }
+      c.globalAlpha = 1;
     }
     // частицы
     for(i = 0; i < this.fx_.length; i++){ var pt = this.fx_[i]; c.globalAlpha = clamp01(pt.life * 2.2); c.fillStyle = 'rgb(' + pt.c + ')'; c.beginPath(); c.arc(pt.x, pt.y, 2.2 * S, 0, TAU); c.fill(); }
@@ -671,22 +741,31 @@ var Night = {
     mound(-1); mound(1);
   },
   drawFence:function(c, k){
-    // частокол: каждая секция — 2-3 заострённых кола, связанных верёвкой, поперёк прохода
-    var L = this.lanes[k], f = this.fences[k], S = this.S, n = f.n;
+    // частокол: каждая секция — 2-3 заострённых кола поперёк прохода; ярус определяет цвет и отделку
+    var L = this.lanes[k], segs = this.fences[k].segs, S = this.S, n = segs.length;
+    var PAL = {
+      wood:{a:'#caa072', b:'#5a3919', rope:'rgba(60,38,18,0.85)'},
+      iron:{a:'#dde7ef', b:'#5c6b78', rope:'rgba(40,48,56,0.9)'},
+      stone:{a:'#eef3f6', b:'#8a97a0', rope:'rgba(50,56,60,0.9)'}
+    };
     c.save(); c.translate(L.fxp, L.fyp); c.rotate(L.ang);
     var seg = 24 * S, stW = 7.5 * S, stH = 30 * S, y0 = -(n * seg) / 2 + seg / 2;
     for(var i = 0; i < n; i++){
-      var cy = y0 + i * seg;
+      var tier = segs[i].tier, pal = PAL[tier], cy = y0 + i * seg, worn = segs[i].hp < segs[i].max;
       c.save(); c.translate(0, cy);
       c.fillStyle = 'rgba(0,0,0,0.3)'; ell(c, 0, stH * 0.46, stW * 1.7, stW * 0.6); c.fill();
-      c.strokeStyle = 'rgba(60,38,18,0.85)'; c.lineWidth = Math.max(1, 1.4 * S); c.beginPath(); c.moveTo(-stW * 1.5, -2 * S); c.lineTo(stW * 1.5, -2 * S); c.stroke();
+      c.strokeStyle = pal.rope; c.lineWidth = Math.max(1, 1.4 * S); c.beginPath(); c.moveTo(-stW * 1.5, -2 * S); c.lineTo(stW * 1.5, -2 * S); c.stroke();
       [-1, 0, 1].forEach(function(o){
         var x = o * stW * 0.95, h = stH * (o === 0 ? 1.12 : 0.96);
-        var g = c.createLinearGradient(x - stW / 2, 0, x + stW / 2, 0); g.addColorStop(0, '#caa072'); g.addColorStop(1, '#5a3919');
+        var g = c.createLinearGradient(x - stW / 2, 0, x + stW / 2, 0); g.addColorStop(0, pal.a); g.addColorStop(1, pal.b);
         c.fillStyle = g; c.beginPath();
-        c.moveTo(x - stW / 2, h / 2); c.lineTo(x - stW / 2, -h / 2 + stW * 0.55); c.lineTo(x, -h / 2); c.lineTo(x + stW / 2, -h / 2 + stW * 0.55); c.lineTo(x + stW / 2, h / 2);
-        c.closePath(); c.fill(); c.strokeStyle = 'rgba(35,18,5,0.55)'; c.lineWidth = Math.max(0.7, 0.8 * S); c.stroke();
+        if(tier === 'stone'){ c.moveTo(x - stW / 2, h / 2); c.lineTo(x - stW / 2, -h / 2); c.lineTo(x + stW / 2, -h / 2); c.lineTo(x + stW / 2, h / 2); }
+        else { c.moveTo(x - stW / 2, h / 2); c.lineTo(x - stW / 2, -h / 2 + stW * 0.55); c.lineTo(x, -h / 2); c.lineTo(x + stW / 2, -h / 2 + stW * 0.55); c.lineTo(x + stW / 2, h / 2); }
+        c.closePath(); c.fill(); c.strokeStyle = 'rgba(20,24,28,0.5)'; c.lineWidth = Math.max(0.7, 0.8 * S); c.stroke();
+        if(tier === 'iron'){ c.fillStyle = 'rgba(40,48,56,0.85)'; [-0.3, 0.3].forEach(function(fy){ c.beginPath(); c.arc(x, fy * h, stW * 0.1, 0, TAU); c.fill(); }); }
+        if(tier === 'stone'){ c.strokeStyle = 'rgba(100,112,120,0.6)'; c.lineWidth = Math.max(0.6, 0.6 * S); c.beginPath(); c.moveTo(x - stW / 2, 0); c.lineTo(x + stW / 2, 0); c.stroke(); }
       });
+      if(worn){ c.globalAlpha = 0.4; c.fillStyle = '#1a0a00'; ell(c, 0, 0, stW * 1.2, stH * 0.5); c.globalAlpha = 1; }
       c.restore();
     }
     c.restore();
@@ -721,17 +800,20 @@ var Night = {
     // шар часов (справа): время до рассвета
     var left = Math.max(0, this.lv - this.time), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
     this.orb(c, G.timeX, G.orbY, r, clamp01(left / this.lv), 'rgba(70,120,210,0.96)', 'rgba(150,215,245,0.9)', mm + ':' + (ss < 10 ? '0' : '') + ss, 'РАССВЕТ', t, false);
-    // запас поленьев для стройки
-    var matOn = this.cfg.fence && this.material > 0;
-    c.fillStyle = 'rgba(10,22,44,0.9)'; rrect(c, G.matX - G.cell / 2, G.cy - G.cell / 2, G.cell, G.cell, 10 * S); c.fill();
-    c.strokeStyle = matOn ? 'rgba(255,200,140,0.9)' : 'rgba(150,200,230,0.35)'; c.lineWidth = matOn ? 2 : 1; c.stroke();
-    artLog(c, G.matX - G.cell * 0.34, G.cy - G.cell * 0.12, G.cell * 0.68, G.cell * 0.3);
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = Math.round(G.cell * 0.4) + "px 'VT323', monospace";
-    c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillText(this.material, G.matX + 1, G.cy + G.cell * 0.32 + 1);
-    c.fillStyle = this.material > 0 ? '#ffd9a0' : '#9fb8c8'; c.fillText(this.material, G.matX, G.cy + G.cell * 0.32);
+    // запас ресурсов: поленья / железо / камень
+    c.fillStyle = 'rgba(10,22,44,0.9)'; rrect(c, G.pillX - G.pillW / 2, G.cy - G.pillH / 2, G.pillW, G.pillH, 11 * S); c.fill();
+    c.strokeStyle = 'rgba(150,200,230,0.35)'; c.lineWidth = 1; c.stroke();
+    var segs = [['Л', this.material, '#ffd9a0'], ['Ж', this.iron, '#cfe3f2'], ['◆', this.stone, '#bfe9ff']], segW = G.pillW / 3;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for(var si = 0; si < 3; si++){
+      var scx = G.pillX - G.pillW / 2 + segW * si + segW / 2;
+      c.font = Math.round(G.pillH * 0.4) + "px 'VT323', monospace"; c.fillStyle = 'rgba(210,230,245,0.7)'; c.fillText(segs[si][0], scx - segW * 0.2, G.cy);
+      c.font = Math.round(G.pillH * 0.46) + "px 'VT323', monospace"; c.fillStyle = segs[si][1] > 0 ? segs[si][2] : 'rgba(140,165,185,0.6)'; c.fillText(segs[si][1], scx + segW * 0.2, G.cy);
+      if(si < 2){ c.strokeStyle = 'rgba(150,200,230,0.2)'; c.beginPath(); c.moveTo(G.pillX - G.pillW / 2 + segW * (si + 1), G.cy - G.pillH * 0.32); c.lineTo(G.pillX - G.pillW / 2 + segW * (si + 1), G.cy + G.pillH * 0.32); c.stroke(); }
+    }
     // пауза
-    c.fillStyle = 'rgba(10,22,44,0.9)'; c.beginPath(); c.arc(G.pauseX, G.cy, G.cell / 2, 0, TAU); c.fill(); c.strokeStyle = 'rgba(190,225,245,0.7)'; c.lineWidth = 1.5; c.stroke();
-    c.fillStyle = '#d6efff'; rrect(c, G.pauseX - G.cell * 0.17, G.cy - G.cell * 0.2, G.cell * 0.12, G.cell * 0.4, 2); c.fill(); rrect(c, G.pauseX + G.cell * 0.05, G.cy - G.cell * 0.2, G.cell * 0.12, G.cell * 0.4, 2); c.fill();
+    c.fillStyle = 'rgba(10,22,44,0.9)'; c.beginPath(); c.arc(G.pauseX, G.cy, G.pauseD / 2, 0, TAU); c.fill(); c.strokeStyle = 'rgba(190,225,245,0.7)'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = '#d6efff'; rrect(c, G.pauseX - G.pauseD * 0.17, G.cy - G.pauseD * 0.2, G.pauseD * 0.12, G.pauseD * 0.4, 2); c.fill(); rrect(c, G.pauseX + G.pauseD * 0.05, G.cy - G.pauseD * 0.2, G.pauseD * 0.12, G.pauseD * 0.4, 2); c.fill();
     // подсказка «?»
     var H = G.help; c.fillStyle = 'rgba(10,22,44,0.75)'; c.beginPath(); c.arc(H.x, H.y, H.r, 0, TAU); c.fill(); c.strokeStyle = 'rgba(190,225,245,0.8)'; c.lineWidth = 1.5; c.stroke();
     c.fillStyle = '#e4f6ff'; c.font = "bold " + Math.round(H.r * 1.3) + "px 'Cinzel', serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', H.x, H.y + 1);

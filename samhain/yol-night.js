@@ -749,7 +749,7 @@ var Night = {
       stone:{a:'#eef3f6', b:'#8a97a0', rope:'rgba(50,56,60,0.9)'}
     };
     c.save(); c.translate(L.fxp, L.fyp); c.rotate(L.ang);
-    var seg = 24 * S, stW = 7.5 * S, stH = 30 * S, y0 = -(n * seg) / 2 + seg / 2;
+    var seg = 32 * S, stW = 7 * S, stH = 26 * S, y0 = -(n * seg) / 2 + seg / 2;
     for(var i = 0; i < n; i++){
       var tier = segs[i].tier, pal = PAL[tier], cy = y0 + i * seg, worn = segs[i].hp < segs[i].max;
       c.save(); c.translate(0, cy);

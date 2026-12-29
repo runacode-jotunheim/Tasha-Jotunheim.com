@@ -267,7 +267,9 @@ var Night = {
     sizeCanvas(W, H);
     var S = this.S;
     this.orbR = clamp(Math.min(W * 0.1, H * 0.065), 28, 56) * (W > 700 ? 1.1 : 1.15);
-    this.hudH = Math.round(this.orbR * 2 + 16 * S);
+    var bbH = 38 * S, pillH = 34 * S, pauseD = Math.min(46 * S, this.orbR * 1.15), rowGap = 8 * S;
+    var centerH = bbH + rowGap + Math.max(pillH, pauseD);
+    this.hudH = Math.round(Math.max(this.orbR * 2 + 16 * S, centerH + 22 * S));
     this.fh = H - this.hudH;
     this.fx = W / 2; this.fy = this.fh * 0.6;
     var fx = this.fx, fy = this.fy;
@@ -279,7 +281,7 @@ var Night = {
     };
     for(var k in this.lanes){
       var l = this.lanes[k], dx = l.ax - l.sx, dy = l.ay - l.sy; l.len = Math.sqrt(dx * dx + dy * dy); l.ux = dx / l.len; l.uy = dy / l.len; l.ang = Math.atan2(dy, dx);
-      l.fp = 1 - Math.min(0.5, 112 * S / l.len);          // доля пути, на которой стоит забор
+      l.fp = 1 - Math.min(0.5, (112 / 2.5) * S / l.len);  // доля пути, на которой стоит забор (ближе к костру)
       l.fxp = l.sx + dx * l.fp; l.fyp = l.sy + dy * l.fp;
     }
     // статичный слой: лес
@@ -502,39 +504,54 @@ var Night = {
   /* ── касания ── */
   buildGeom:function(){
     if(!this.cfg.fence) return null;
-    var S = this.S, lanes = this.cfg.lanes, n = lanes.length;
-    var bw = Math.min(64 * S, (this.w - 120 * S) / n), bh = 30 * S, gap = 8 * S;
-    var total = n * bw + (n - 1) * gap, x0 = this.w / 2 - total / 2, y = Math.min(150 * S, this.fh * 0.4);
-    var items = lanes.map(function(k, i){ return {k:k, x:x0 + i * (bw + gap) + bw / 2, y:y, w:bw, h:bh}; });
+    var HG = this.hudGeom(), S = this.S, lanes = this.cfg.lanes, n = lanes.length;
+    var bw = Math.min(92 * S, (this.w - 28 * S) / n - 8 * S), bh = HG.bbH, gap = 8 * S;
+    var total = n * bw + (n - 1) * gap, x0 = this.w / 2 - total / 2;
+    var items = lanes.map(function(k, i){ return {k:k, x:x0 + i * (bw + gap) + bw / 2, y:HG.buildY, w:bw, h:bh}; });
     return {items:items, h:bh};
   },
   drawBuildBar:function(c, t){
     var G = this.buildGeom(); if(!G) return; var S = this.S, icons = {L:'\u2190',R:'\u2192',TR:'\u2197',TL:'\u2196'};
-    var ACT_LABEL = {build:'ПОСТРОИТЬ', iron:'ОКОВАТЬ', stone:'В КАМЕНЬ', max:'МАКС'};
-    var ACT_ICON = {build:'Л', iron:'Ж', stone:'\u25c6', max:'\u2713'};
+    var ACT_WORD = {build:'ПОЛЕНО', iron:'ЖЕЛЕЗО', stone:'КАМЕНЬ'};
+    var ACT_COL = {build:'#ffd9a0', iron:'#cfe3f2', stone:'#bfe9ff'};
     for(var i = 0; i < G.items.length; i++){
       var it = G.items[i], act = this.nextAction(it.k), ready = act.type !== 'max' && act.have >= act.cost;
-      c.fillStyle = 'rgba(8,18,36,0.82)'; rrect(c, it.x - it.w / 2, it.y - it.h / 2, it.w, it.h, 9 * S); c.fill();
+      c.fillStyle = 'rgba(8,18,36,0.86)'; rrect(c, it.x - it.w / 2, it.y - it.h / 2, it.w, it.h, 10 * S); c.fill();
       c.strokeStyle = act.type === 'max' ? 'rgba(170,230,255,0.6)' : (ready ? 'rgba(255,205,145,' + (0.65 + 0.3 * Math.sin(t * 7)) + ')' : 'rgba(150,200,230,0.3)');
-      c.lineWidth = ready ? 2 : 1; c.stroke();
+      c.lineWidth = ready ? 2.2 : 1.2; c.stroke();
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = Math.round(it.h * 0.38) + "px 'VT323', monospace"; c.fillStyle = 'rgba(210,230,245,0.75)'; c.fillText(icons[it.k], it.x, it.y - it.h * 0.22);
-      c.font = Math.round(it.h * 0.34) + "px 'VT323', monospace";
-      c.fillStyle = act.type === 'max' ? '#bfe9ff' : (ready ? '#ffd9a0' : '#9fb8c8');
-      c.fillText(act.type === 'max' ? 'МАКС' : (ACT_ICON[act.type] + ' ' + act.have + '/' + act.cost), it.x, it.y + it.h * 0.24);
+      if(act.type === 'max'){
+        c.font = Math.round(it.h * 0.3) + "px 'VT323', monospace"; c.fillStyle = 'rgba(210,230,245,0.7)'; c.fillText(icons[it.k], it.x, it.y - it.h * 0.24);
+        c.font = Math.round(it.h * 0.38) + "px 'VT323', monospace"; c.fillStyle = '#bfe9ff'; c.fillText('ГОТОВО', it.x, it.y + it.h * 0.2);
+      } else {
+        c.font = Math.round(it.h * 0.28) + "px 'VT323', monospace"; c.fillStyle = 'rgba(210,230,245,0.7)'; c.fillText(icons[it.k] + '  ' + ACT_WORD[act.type], it.x, it.y - it.h * 0.24);
+        c.font = Math.round(it.h * 0.42) + "px 'VT323', monospace"; c.fillStyle = ready ? ACT_COL[act.type] : '#9fb8c8'; c.fillText(act.have + ' / ' + act.cost, it.x, it.y + it.h * 0.2);
+      }
     }
   },
   hudGeom:function(){
     var w = this.w, h = this.h, r = this.orbR, S = this.S;
-    var pillW = Math.min(158 * S, w * 0.4), pillH = 32 * S, pauseD = Math.min(46 * S, r * 1.15), gap = 10 * S;
-    var totalW = pillW + gap + pauseD, x0 = w / 2 - totalW / 2, cy = h - Math.max(pillH, pauseD) / 2 - 10 * S;
-    return {r:r, pillX:x0 + pillW / 2, pillW:pillW, pillH:pillH, cy:cy, orbY:h - r - 8 * S, fireX:r + 8 * S, timeX:w - r - 8 * S, pauseX:x0 + pillW + gap + pauseD / 2, pauseD:pauseD, help:{x:w - 26 * S, y:26 * S, r:17 * S}};
+    var bbH = 38 * S, pillH = 34 * S, pauseD = Math.min(46 * S, r * 1.15), rowGap = 8 * S;
+    var centerH = bbH + rowGap + Math.max(pillH, pauseD);
+    var midY = this.fh + this.hudH / 2, buildY = midY - centerH / 2 + bbH / 2, cy = midY + centerH / 2 - Math.max(pillH, pauseD) / 2;
+    var pillW = Math.min(150 * S, w * 0.36), gap = 10 * S, totalRow = pillW + gap + pauseD, x0 = w / 2 - totalRow / 2;
+    return {r:r, orbY:midY, fireX:r + 8 * S, timeX:w - r - 8 * S, buildY:buildY, bbH:bbH,
+      pillX:x0 + pillW / 2, pillW:pillW, pillH:pillH, cy:cy,
+      pauseX:x0 + pillW + gap + pauseD / 2, pauseD:pauseD, help:{x:w - 26 * S, y:26 * S, r:17 * S}};
   },
   tap:function(x, y){
     var G = this.hudGeom(), S = this.S, i, e;
     if(dist(x, y, G.pauseX, G.cy) < G.pauseD / 2 + 4 * S){ A.pauseGame(); return; }
     if(dist(x, y, G.help.x, G.help.y) < G.help.r + 8){ this.showHelp(false); return; }
     if(this.state !== 'play') return;
+    // стройка: отдельная панель внизу экрана, между шарами — проверяем до ограничения игрового поля
+    var BG = this.buildGeom();
+    if(BG){
+      for(var bi = 0; bi < BG.items.length; bi++){
+        var bit = BG.items[bi];
+        if(Math.abs(x - bit.x) < bit.w / 2 && Math.abs(y - bit.y) < bit.h / 2){ this.buildFence(bit.k); return; }
+      }
+    }
     if(y > this.fh) return;
     // снежки на экране — стираем
     for(i = this.splats.length - 1; i >= 0; i--){ var sp = this.splats[i]; if(dist(x, y, sp.x, sp.y) < sp.r){ this.splats.splice(i, 1); A.burst(this.fx_, x, y, '240,250,255', 8, 100 * S); return; } }
@@ -552,14 +569,6 @@ var Night = {
         else if(dr.kind === 'stone'){ this.stone = Math.min(MAX_STONE, this.stone + 1); this.addPop(dr.x, dr.y - 18 * S, '+ рунный камень', '#bfe9ff'); }
         else { this.tile = (this.tile || 0) + 1; this.addPop(dr.x, dr.y - 18 * S, '+ черепица', '#ffe9c6'); }
         vibrate(10); A.burst(this.fx_, dr.x, dr.y, '210,230,245', 8, 110 * S); return;
-      }
-    }
-    // стройка: отдельная панель сверху экрана, не на пути боя
-    var BG = this.buildGeom();
-    if(BG){
-      for(var bi = 0; bi < BG.items.length; bi++){
-        var bit = BG.items[bi];
-        if(Math.abs(x - bit.x) < bit.w / 2 && Math.abs(y - bit.y) < bit.h / 2){ this.buildFence(bit.k); return; }
       }
     }
     // удар по врагу
@@ -683,7 +692,7 @@ var Night = {
     for(i = 0; i < this.drops.length; i++){
       var dr = this.drops[i], dcol = dr.kind === 'iron' ? '200,220,235' : (dr.kind === 'stone' ? '190,225,245' : '255,210,160');
       var dblink = dr.life < 1.8 ? (Math.sin(t * 20) > 0 ? 1 : 0.35) : 1;
-      c.globalAlpha = dblink; glow(c, dr.x, dr.y, 26 * S, dcol, 0.45 + 0.15 * Math.sin(t * 5 + i));
+      c.globalAlpha = dblink; glow(c, dr.x, dr.y, 38 * S, dcol, 0.6 + 0.2 * Math.sin(t * 5 + i));
       if(dr.kind === 'iron'){
         c.save(); c.translate(dr.x, dr.y); c.rotate(0.5);
         var g1 = c.createLinearGradient(-9 * S, 0, 9 * S, 0); g1.addColorStop(0, '#f0f6fa'); g1.addColorStop(1, '#8a97a0');

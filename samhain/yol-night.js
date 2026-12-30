@@ -311,7 +311,7 @@ var Night = {
     this.cfg = this.mode === 'gift' ? GIFT : WORLD1[this.levelIdx];
     this.lv = this.cfg.dur || DEFAULT_LV;
     this.time = 0; this.phase = -1; this.energy = 100; this.regenDebuff = 0;
-    this.enemies = []; this.logs = []; this.drops = []; this.fx_ = []; this.pops = []; this.splats = [];
+    this.enemies = []; this.logs = []; this.drops = []; this.fx_ = []; this.pops = []; this.splats = []; this.placeFx = [];
     if(!this.fences) this.fences = {};
     for(var k in this.lanes) if(!this.fences[k]) this.fences[k] = {segs:[]};
     this.stoneThisNight = 0;
@@ -386,6 +386,7 @@ var Night = {
     }
     for(i = this.logs.length - 1; i >= 0; i--){ this.logs[i].life -= dt; if(this.logs[i].life <= 0) this.logs.splice(i, 1); }
     for(i = this.drops.length - 1; i >= 0; i--){ this.drops[i].life -= dt; if(this.drops[i].life <= 0) this.drops.splice(i, 1); }
+    if(this.placeFx) for(i = this.placeFx.length - 1; i >= 0; i--){ this.placeFx[i].life -= dt; if(this.placeFx[i].life <= 0) this.placeFx.splice(i, 1); }
 
     // метель (руна Хагаз)
     if(this.stormT > 0){ this.stormT -= dt; if(this.stormT <= 0) this.regenDebuff = 12; }
@@ -609,6 +610,7 @@ var Night = {
     else if(act.type === 'iron'){ this.iron -= IRON_COST; var s1 = this.fences[k].segs[act.idx]; s1.tier = 'iron'; s1.hp = TIER_HITS.iron; s1.max = TIER_HITS.iron; }
     else { this.stone -= STONE_COST; var s2 = this.fences[k].segs[act.idx]; s2.tier = 'stone'; s2.hp = TIER_HITS.stone; s2.max = TIER_HITS.stone; }
     A.burst(this.fx_, L.fxp, L.fyp, act.type === 'stone' ? '200,210,220' : (act.type === 'iron' ? '180,200,220' : '190,140,90'), 10, 100 * this.S); vibrate(12);
+    this.placeFx = this.placeFx || []; this.placeFx.push({x:L.fxp, y:L.fyp, life:0.55, max:0.55, col:act.type === 'stone' ? '220,235,245' : (act.type === 'iron' ? '200,215,230' : '255,200,140')});
   },
 
   /* ── подсказка ── */
@@ -618,8 +620,13 @@ var Night = {
       var M = MOBS[t], hp = ''; for(var i = 0; i < M.hp; i++) hp += '❤';
       return '<div style="display:flex;align-items:center;gap:8px;text-align:left"><img src="' + sprite(t, 46) + '" width="42" height="42" style="flex:none"><div style="font-size:11px;line-height:1.35"><b>' + M.name + '</b> <span style="color:#ff7a7a">' + hp + '</span><br>' + M.desc + '</div></div>';
     }).join('');
-    var html = '<div style="font-size:11.5px;line-height:1.5;margin-bottom:8px"><b>Цель:</b> продержаться до рассвета (часы справа внизу). Костёр слева — его здоровье из 100; если дойдёт до нуля, ночь проиграна.<br><b>Касание</b> по врагу — удар, сердечки над головой показывают, сколько ударов осталось.<br><b>Поленья</b> появляются на снегу: коснись — костёр сразу подлечится, а полено уйдёт в запас (счётчик у паузы). Панель стройки — отдельно, сверху экрана: два полена из запаса ставят один кол частокола (до трёх за проход).</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;max-height:34vh;overflow:auto">' + rows + '</div>';
+    var html = '<div style="font-size:11.5px;line-height:1.5;margin-bottom:8px"><b>Цель:</b> продержаться до рассвета (часы справа внизу). Костёр слева — его здоровье из 100; враг снимает очки прямо по числу урона (дух −14, домовой −20 и так далее); дойдёт до нуля — ночь проиграна.<br><b>Касание</b> по врагу — удар, сердечки над головой показывают, сколько ударов осталось.<br><b>Поленья</b> на снегу: коснись — костёр сразу подлечится, а полено уйдёт в общий запас.</div>' +
+      '<div style="font-size:11.5px;line-height:1.6;margin-bottom:8px;padding:8px;border:1px solid rgba(150,200,230,.3);border-radius:8px"><b>Стройка</b> (кнопки внизу, между шарами): у забора своя шкала прочности — не проценты костра, а просто число ударов.<br>' +
+      '• <b>Частокол</b> (дерево) — 2 полена за кол, держит <b>2</b> обычных удара.<br>' +
+      '• <b>Железо</b> — 2 осколка за апгрейд уже стоящего кола, держит <b>4</b> удара. Осколки падают с домовых и больших эльфов.<br>' +
+      '• <b>Камень</b> — 2 рунных камня за апгрейд, держит <b>7</b> ударов. Камень даёт полночь и победа над боссом (до двух за ночь).<br>' +
+      'Босс бьёт по забору втрое сильнее обычного удара, йети и снеговик ломают любой ярус с одного удара. Апгрейд идёт по очереди: сначала все три кола из дерева, потом первый не максимальный качается в железо, потом в камень.</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;max-height:30vh;overflow:auto">' + rows + '</div>';
     A.stopLoop();
     A.showOv('Как играть', html, fromStart ? [{label:'Назад', fn:function(){ A.showOv(self.title, self.rules, self.startButtons()); }}]
       : [{label:'▶ Продолжить', fn:A.resumeGame}, {label:'В главное меню', ghost:true, fn:A.closeGame}]);
@@ -680,6 +687,13 @@ var Night = {
       if(it.kind === 'fire') artFire(c, fx, fy, 84 * S, e100, t);
       else if(it.kind === 'fence') this.drawFence(c, it.k);
       else this.drawMob(c, it.e);
+    }
+    if(this.placeFx) for(i = 0; i < this.placeFx.length; i++){
+      var pf = this.placeFx[i], pp = 1 - pf.life / pf.max, ring = 14 * S + pp * 56 * S;
+      c.globalAlpha = (1 - pp) * 0.9; c.strokeStyle = 'rgba(' + pf.col + ',1)'; c.lineWidth = Math.max(1.5, 4 * S * (1 - pp));
+      c.beginPath(); c.arc(pf.x, pf.y, ring, 0, TAU); c.stroke();
+      c.globalAlpha = (1 - pp) * 0.5; c.fillStyle = 'rgba(' + pf.col + ',1)'; c.beginPath(); c.arc(pf.x, pf.y, ring * 0.3, 0, TAU); c.fill();
+      c.globalAlpha = 1;
     }
     this.drawForeground(c, fh);
     this.drawBuildBar(c, t);
